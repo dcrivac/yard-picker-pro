@@ -34,7 +34,7 @@
       "name": "yardpicker-dev",
       "workers_dev": true,
       "vars": {
-        "APP_ORIGIN": "https://yardpicker-dev.crivac.workers.dev",
+        "APP_ORIGIN": "https://yardpicker-dev.davidcrivac.workers.dev",
         "FREE_MONTHLY": "5",
         "DAILY_COST_CEILING_USD": "1",
         "PBKDF2_ITERATIONS": "100000"
@@ -43,7 +43,7 @@
         {
           "binding": "DB",
           "database_name": "yardpicker-dev",
-          "database_id": "5f1821fc-6e14-4b12-a14d-9eaa2305ddf7",
+          "database_id": "d081eb43-d264-4aaf-8b61-6aac2558b61d",
           "migrations_dir": "migrations"
         }
       ]
