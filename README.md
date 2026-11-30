@@ -4,7 +4,7 @@
 
 Find the most valuable cars at your local salvage yard — and exactly how much profit you’ll make pulling and selling each part on eBay. No car knowledge needed.
 
-→ **[Live App](https://crivac.com/yp2.html)** · **[Landing Page](https://crivac.com)**
+→ **[Live App](https://yardpicker.crivac.com/yp2.html)** · **[Landing Page](https://yardpicker.crivac.com)**
 
 -----
 
@@ -18,47 +18,53 @@ Yard Picker Pro answers that in 30 seconds:
 1. Search and select the cars you want analyzed
 1. Get a ranked pull list — 5 most profitable parts per car, with full profit math
 
-Every number is shown with its source: eBay price (AI estimate), LKQ cost (published PYP list), your labor, eBay fees, shipping. Each part links directly to eBay sold listings so you can verify before pulling.
+Every number is shown with its source: eBay price (live listings or an AI estimate), LKQ cost (published PYP list), your labor, eBay fees, shipping. Each part links directly to eBay sold listings so you can verify before pulling.
 
 -----
 
 ## How it works technically
 
+The app runs on Cloudflare Workers (free plan) with a D1 database. The front end is plain HTML with no build step; a TypeScript Worker serves it and handles the backend.
+
 ```
-Browser → scrape.php (fetches pyp.com) → vehicle list
-Browser → api.php (Anthropic API proxy) → AI analysis
+Browser (yp2.html) → Worker /scrape.php → pyp.com inventory → vehicle list
+Browser (yp2.html) → Worker /api.php    → Anthropic (Claude Haiku) + eBay → ranked pull list
 ```
 
-Two PHP files on your server handle everything:
+- **`yp2.html`**: the whole app in one file
+- **`index.html`**: the landing page
+- **`worker/`**: the Worker. It keeps the old `*.php` URLs, so the HTML didn't need to change. It also handles accounts, credits, the profit tracker, VIN lookup, eBay prices and Stripe checkout.
+- **D1**: users, credits, tracked parts, sessions, rate limits and a 24-hour cache
 
-- **`scrape.php`** — fetches the full PYP inventory across all pages, returns JSON
-- **`api.php`** — proxies requests to Anthropic’s API (keeps your key server-side)
-- **`yp2.html`** — the entire app, single file, no build step
+The Anthropic key and other secrets live in Worker secrets, never in the browser or the repo. See [`worker/README.md`](worker/README.md) for how the code fits the free plan's limits.
 
 -----
 
-## Setup
+## Run it yourself
 
 ### Requirements
 
-- A web host with PHP + cURL (shared hosting works fine — SiteGround, Bluehost, etc.)
-- An [Anthropic API key](https://console.anthropic.com) (~$5 gets ~300 sessions)
+- A Cloudflare account (the Workers free plan is enough)
+- Node.js 22.12 or newer (what Wrangler needs)
+- An [Anthropic API key](https://console.anthropic.com)
 
-### Installation
+### Local development
 
-1. **Clone or download** this repo
-1. **Edit `api.php`** — paste your Anthropic API key on line 5:
-   
-   ```php
-   define('ANTHROPIC_KEY', 'sk-ant-your-key-here');
-   ```
-1. **Upload all three files** to your server’s `public_html` folder:
-- `yp2.html`
-- `api.php`
-- `scrape.php`
-1. **Open** `yourdomain.com/yp2.html` in Safari
+```sh
+cd worker
+npm install
+npm run assets                 # copies the HTML into public/
+npm run db:migrate:local
+npx wrangler dev --env dev     # http://localhost:8787
+```
 
-That’s it. No npm, no build step, no database.
+Put local secrets in `worker/.dev.vars` (git-ignored), one `NAME=value` per line. At minimum set `ANTHROPIC_API_KEY`.
+
+### Deploy
+
+1. Create a D1 database (`npx wrangler d1 create <name>`) and put its id in `worker/wrangler.jsonc`.
+1. Set secrets with `npx wrangler secret put NAME`. The full list is in [`worker/README.md`](worker/README.md#secrets).
+1. Run `npm run deploy`, or connect the repo in Workers Builds with root directory `/worker`, build command `npm run assets` and deploy command `npx wrangler deploy`.
 
 -----
 
@@ -74,14 +80,7 @@ That’s it. No npm, no build step, no database.
 
 ## Cost
 
-|Action             |Model             |Cost       |
-|-------------------|------------------|-----------|
-|Fetch inventory    |scrape.php (no AI)|Free       |
-|Parse screenshot   |claude-sonnet     |~$0.01     |
-|Analyze 5 vehicles |claude-haiku      |~$0.005    |
-|**Typical session**|                  |**~$0.015**|
-
-$5 in API credits ≈ 300 sessions.
+Every account gets **5 free analyses a month**. After that, credit packs are $5 for 30 analyses or $15 for 100. One analysis covers up to 5 vehicles. Fetching a yard's inventory is free.
 
 -----
 
@@ -89,11 +88,15 @@ $5 in API credits ≈ 300 sessions.
 
 ```
 yard-picker-pro/
-├── yp2.html        # The full app (single file)
-├── api.php         # Anthropic API proxy
-├── scrape.php      # PYP inventory scraper
-├── index.html      # Landing page
-└── README.md
+├── yp2.html          # The full app (single file)
+├── index.html        # Landing page
+├── privacy.html, terms.html
+├── worker/           # Cloudflare Worker (TypeScript) and D1 migrations
+│   ├── src/
+│   ├── migrations/
+│   └── wrangler.jsonc
+├── tests/            # Tests for the PHP helpers
+└── *.php             # Original PHP backend, kept for reference
 ```
 
 -----
@@ -104,14 +107,14 @@ Pull requests welcome. Here are the most impactful things to work on:
 
 ### 🔥 High priority
 
-- **Live eBay prices** — replace AI estimates with real sold listing data
+- **Better eBay matching**: match more parts to live eBay listings instead of falling back to AI estimates
 - **U-Pull-It support** — add scraper for upullit.com
 - **Pull-A-Part support** — add scraper for pullapart.com
 
 ### 📋 Good first issues
 
-- Add more parts to the LKQ price list (`yp2.html` → `LKQ` object)
-- Add more labor time estimates (`yp2.html` → `LAB` object)
+- Add more parts to the LKQ price list (the `LKQ` object in `yp2.html`)
+- Add more labor time estimates (the `LAB` object in `yp2.html`)
 - Improve the AI prompt for better part recommendations
 - Add a “history” tab to save past pull lists
 
@@ -134,7 +137,7 @@ Net Profit = eBay avg sold
            − Estimated shipping  ($25 flat estimate)
 ```
 
-eBay prices are AI-estimated based on recent sold listings. Always verify on eBay before pulling — each part links directly to eBay completed listings.
+eBay prices come from live eBay listings where a match is found, and fall back to an AI estimate otherwise. Always verify on eBay before pulling — each part links directly to eBay completed listings.
 
 -----
 
@@ -146,4 +149,4 @@ MIT — use it, fork it, improve it.
 
 ## Disclaimer
 
-Not affiliated with LKQ, Pick Your Part, or eBay. eBay prices are AI estimates — actual prices vary. Always verify before pulling parts.
+Not affiliated with LKQ, Pick Your Part, or eBay. eBay prices may be AI estimates, and actual prices vary. Always verify before pulling parts.
