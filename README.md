@@ -18,7 +18,7 @@ Yard Picker Pro answers that in 30 seconds:
 1. Search and select the cars you want analyzed
 1. Get a ranked pull list — 5 most profitable parts per car, with full profit math
 
-Every number is shown with its source: eBay price (AI estimate), LKQ cost (published PYP list), your labor, eBay fees, shipping. Each part links directly to eBay sold listings so you can verify before pulling.
+Every number is shown with its source: eBay price (live listings or an AI estimate), LKQ cost (published PYP list), your labor, eBay fees, shipping. Each part links directly to eBay sold listings so you can verify before pulling.
 
 -----
 
@@ -149,4 +149,4 @@ MIT — use it, fork it, improve it.
 
 ## Disclaimer
 
-Not affiliated with LKQ, Pick Your Part, or eBay. eBay prices are AI estimates — actual prices vary. Always verify before pulling parts.
+Not affiliated with LKQ, Pick Your Part, or eBay. eBay prices may be AI estimates, and actual prices vary. Always verify before pulling parts.
