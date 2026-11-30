@@ -10,6 +10,8 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
   "workers_dev": false,
+  // Live address. Deploying adds the DNS record on the crivac.com zone.
+  "routes": [{ "pattern": "yardpicker.crivac.com", "custom_domain": true }],
   "observability": { "enabled": true },
   // Static pages (copied from the repo root by `npm run assets`). Any path
   // that isn't a static file, including every *.php path, runs the Worker.
@@ -24,8 +26,7 @@
     {
       "binding": "DB",
       "database_name": "yardpicker",
-      // Create with `npx wrangler d1 create yardpicker` and paste the id here.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "b02cb2d7-ba7d-42ee-9595-6a8fc316bb55",
       "migrations_dir": "migrations"
     }
   ],
@@ -33,6 +34,7 @@
     "dev": {
       "name": "yardpicker-dev",
       "workers_dev": true,
+      "routes": [],
       "vars": {
         "APP_ORIGIN": "https://yardpicker-dev.davidcrivac.workers.dev",
         "FREE_MONTHLY": "5",

@@ -80,12 +80,12 @@ Worker). None are stored in this repo.
 
 ## Deploy and cut over
 
-1. `npx wrangler d1 create yardpicker`, put the id in `wrangler.jsonc`, then
-   `npm run db:migrate:remote`.
+1. The `yardpicker` D1 database exists on the Davidcrivac@gmail account with
+   the schema applied (id in `wrangler.jsonc`).
 2. Copy the data: see the top of `scripts/mysql-to-d1.py`.
 3. Set the secrets above, then `npm run deploy`.
-4. In Cloudflare, add `yardpicker.crivac.com` as a Custom Domain on the
-   `yardpicker` Worker (this replaces the DNS record that points at SiteGround).
+4. `yardpicker.crivac.com` is set as a Custom Domain in `wrangler.jsonc`, so
+   the first deploy adds its DNS record on the crivac.com zone.
 5. In Stripe, add a webhook endpoint for
    `https://yardpicker.crivac.com/stripe-webhook.php`
    (`checkout.session.completed`) and set its signing secret as
