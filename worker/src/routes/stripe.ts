@@ -1,4 +1,6 @@
-// Ports of checkout.php and stripe-webhook.php.
+// Ports of checkout.php and stripe-webhook.php, plus refunds and disputes.
+// Stripe webhook events used: checkout.session.completed, charge.refunded,
+// charge.dispute.created, charge.dispute.closed.
 import { appOrigin, type Env } from '../env';
 import { json, text } from '../http';
 import { hmacSha256Hex, safeEqual } from '../crypto';
@@ -61,7 +63,41 @@ export async function verifyStripeSignature(payload: string, header: string, sec
   return sigs.some((s) => safeEqual(expected, s)) ? 'ok' : 'bad';
 }
 
-// POST /stripe-webhook.php  (event: checkout.session.completed)
+// How many of a purchase's credits a refund of amountRefunded (of amount)
+// should take back in total. A full refund takes them all; a partial one
+// takes the same share, rounded up so a refund never leaves extra credits.
+export function creditsToReverse(credits: number, amount: number, amountRefunded: number, fullyRefunded: boolean): number {
+  if (fullyRefunded || amountRefunded >= amount) return credits;
+  if (amount <= 0 || amountRefunded <= 0) return 0;
+  return Math.min(credits, Math.ceil((credits * amountRefunded) / amount));
+}
+
+interface PurchaseRow { session_id: string; user_id: number; credits: number; credits_reversed: number }
+
+async function purchaseFor(env: Env, paymentIntent: unknown): Promise<PurchaseRow | null> {
+  if (typeof paymentIntent !== 'string' || !paymentIntent) return null;
+  return env.DB.prepare('SELECT session_id, user_id, credits, credits_reversed FROM purchases WHERE payment_intent = ?')
+    .bind(paymentIntent).first<PurchaseRow>();
+}
+
+// Moves `delta` credits (negative takes back) in one atomic batch. The
+// UNIQUE(ref, reason) on credit_events makes a Stripe retry a no-op.
+// The balance never goes below 0; credits already spent stay spent.
+async function applyCredits(env: Env, p: PurchaseRow, delta: number, reason: string, ref: string): Promise<'ok' | 'duplicate'> {
+  try {
+    await env.DB.batch([
+      env.DB.prepare('INSERT INTO credit_events (user_id, delta, reason, ref) VALUES (?, ?, ?, ?)').bind(p.user_id, delta, reason, ref),
+      env.DB.prepare('UPDATE users SET credits = MAX(credits + ?, 0) WHERE id = ?').bind(delta, p.user_id),
+      env.DB.prepare('UPDATE purchases SET credits_reversed = MIN(MAX(credits_reversed - ?, 0), credits) WHERE session_id = ?').bind(delta, p.session_id),
+    ]);
+    return 'ok';
+  } catch (e) {
+    if (String(e).includes('UNIQUE')) return 'duplicate';
+    throw e;
+  }
+}
+
+// POST /stripe-webhook.php
 export async function handleStripeWebhook(req: Request, env: Env): Promise<Response> {
   if (!env.STRIPE_WEBHOOK_SECRET) { console.log('STRIPE_WEBHOOK_SECRET not set'); return new Response(null, { status: 503 }); }
   const payload = await req.text();
@@ -86,6 +122,9 @@ export async function handleStripeWebhook(req: Request, env: Env): Promise<Respo
         await env.DB.batch([
           env.DB.prepare('INSERT INTO credit_events (user_id, delta, reason, ref) VALUES (?, ?, ?, ?)').bind(userId, credits, 'purchase', sessionId),
           env.DB.prepare('UPDATE users SET credits = credits + ? WHERE id = ?').bind(credits, userId),
+          // Remember the payment intent so a later refund or dispute can find this purchase.
+          env.DB.prepare('INSERT OR IGNORE INTO purchases (session_id, payment_intent, user_id, credits, amount_cents) VALUES (?, ?, ?, ?, ?)')
+            .bind(sessionId, String(session.payment_intent ?? sessionId), userId, credits, parseInt(session.amount_total, 10) || 0),
         ]);
       } catch (e) {
         const msg = String(e);
@@ -98,6 +137,39 @@ export async function handleStripeWebhook(req: Request, env: Env): Promise<Respo
     } else {
       console.log('checkout.session.completed missing data', payload.slice(0, 300));
     }
+  }
+
+  try {
+    if (event?.type === 'charge.refunded') {
+      const charge = event.data?.object ?? {};
+      const p = await purchaseFor(env, charge.payment_intent);
+      if (!p) {
+        console.log('charge.refunded: no purchase for', String(charge.payment_intent));
+      } else {
+        const target = creditsToReverse(p.credits, Number(charge.amount) || 0, Number(charge.amount_refunded) || 0, charge.refunded === true);
+        const delta = target - p.credits_reversed;
+        // The ref names the refunded total, so each new partial refund is its own event.
+        if (delta > 0) await applyCredits(env, p, -delta, 'refund', `${charge.id}:${charge.amount_refunded}`);
+      }
+    } else if (event?.type === 'charge.dispute.created') {
+      const dispute = event.data?.object ?? {};
+      const p = await purchaseFor(env, dispute.payment_intent);
+      if (!p) {
+        console.log('charge.dispute.created: no purchase for', String(dispute.payment_intent));
+      } else {
+        const delta = p.credits - p.credits_reversed;
+        if (delta > 0) await applyCredits(env, p, -delta, 'dispute', String(dispute.id));
+      }
+    } else if (event?.type === 'charge.dispute.closed' && event.data?.object?.status === 'won') {
+      // Won the dispute: give back exactly what the dispute took.
+      const dispute = event.data.object;
+      const p = await purchaseFor(env, dispute.payment_intent);
+      const taken = p ? await env.DB.prepare("SELECT delta FROM credit_events WHERE reason = 'dispute' AND ref = ?").bind(String(dispute.id)).first<{ delta: number }>() : null;
+      if (p && taken && taken.delta < 0) await applyCredits(env, p, -taken.delta, 'dispute_won', String(dispute.id));
+    }
+  } catch (e) {
+    console.log('credit reversal failed', event?.type, String(e));
+    return json({ error: 'Temporary failure' }, 500);
   }
   return json({ received: true });
 }

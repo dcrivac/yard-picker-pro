@@ -1,11 +1,11 @@
 // Port of auth.php. Same actions, same request and response shapes.
 //   GET  /auth.php                         -> {user} or {user:null}
-//   POST /auth.php {action:"register"|"login"|"forgot"|"reset"|"logout", ...}
+//   POST /auth.php {action:"register"|"login"|"forgot"|"reset"|"logout"|"verify"|"resend_verification", ...}
 import { appOrigin, type Env } from '../env';
 import { clientIp, json, readJson } from '../http';
 import { randomHex, sha256Hex } from '../crypto';
 import { hashPassword, verifyPassword } from '../password';
-import { createSession, creditStatus, currentUser, destroySession, type UserRow } from '../session';
+import { createSession, creditStatus, currentUser, destroySession, freeMonthly, requiresVerification, USER_COLUMNS, type UserRow } from '../session';
 import { rateLimit } from '../store';
 import { escapeHtml, sendEmail } from '../email';
 
@@ -14,7 +14,22 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 async function publicUser(env: Env, u: UserRow | null) {
   if (!u) return null;
   const [free, paid, total] = await creditStatus(env, u);
-  return { email: u.email, credits: total, free, paid };
+  // verified is false only while verification is on and the link is unclicked.
+  const verified = !requiresVerification(env) || !!u.email_verified_at;
+  return { email: u.email, credits: total, free, paid, verified };
+}
+
+// Emails a fresh 24-hour verification link. Returns false if email isn't set up.
+async function sendVerification(env: Env, userId: number, email: string): Promise<boolean> {
+  const token = randomHex(32);
+  await env.DB.prepare("INSERT INTO email_verifications (user_id, token_hash, expires_at) VALUES (?, ?, datetime('now', '+1 day'))")
+    .bind(userId, await sha256Hex(token)).run();
+  const link = `${appOrigin(env)}/yp2.html?verify=${encodeURIComponent(token)}`;
+  return sendEmail(env, email, 'Confirm your Yard Picker Pro email', `
+        <p>Thanks for signing up for Yard Picker Pro.</p>
+        <p><a href="${escapeHtml(link)}">Click here to confirm your email</a> and unlock your ${freeMonthly(env)} free analyses a month (link expires in 24 hours).</p>
+        <p>If you didn't create an account, you can ignore this email.</p>
+    `);
 }
 
 function iterations(env: Env): number {
@@ -23,7 +38,7 @@ function iterations(env: Env): number {
 
 async function loggedIn(env: Env, userId: number): Promise<Response> {
   const cookie = await createSession(env.DB, userId);
-  const user = await env.DB.prepare('SELECT id, email, credits, free_credits_used, free_period_start, created_at FROM users WHERE id = ?').bind(userId).first<UserRow>();
+  const user = await env.DB.prepare(`SELECT ${USER_COLUMNS} FROM users WHERE id = ?`).bind(userId).first<UserRow>();
   return json({ user: await publicUser(env, user) }, 200, { 'Set-Cookie': cookie });
 }
 
@@ -36,12 +51,35 @@ export async function handleAuth(req: Request, env: Env): Promise<Response> {
   const action = typeof body.action === 'string' ? body.action : '';
 
   // Brute-force guard: 20 attempts per IP per 5 minutes.
-  if (['login', 'register', 'forgot', 'reset'].includes(action)) {
+  if (['login', 'register', 'forgot', 'reset', 'verify', 'resend_verification'].includes(action)) {
     await rateLimit(env.DB, 'auth', clientIp(req), 20, 300, 'Too many attempts. Try again in a few minutes.');
   }
 
   if (action === 'logout') {
     return json({ user: null }, 200, { 'Set-Cookie': await destroySession(req, env.DB) });
+  }
+
+  if (action === 'verify') {
+    const token = typeof body.token === 'string' ? body.token : '';
+    const row = token === '' ? null : await env.DB.prepare("SELECT id, user_id FROM email_verifications WHERE token_hash = ? AND used_at IS NULL AND expires_at > datetime('now')")
+      .bind(await sha256Hex(token)).first<{ id: number; user_id: number }>();
+    if (!row) return json({ error: 'This confirmation link is invalid or has expired. Sign in to get a new one.' }, 400);
+    await env.DB.batch([
+      env.DB.prepare("UPDATE users SET email_verified_at = COALESCE(email_verified_at, datetime('now')) WHERE id = ?").bind(row.user_id),
+      env.DB.prepare("UPDATE email_verifications SET used_at = datetime('now') WHERE user_id = ? AND used_at IS NULL").bind(row.user_id),
+    ]);
+    // Clicking the link proves the inbox, so sign in on this device too.
+    return loggedIn(env, row.user_id);
+  }
+
+  if (action === 'resend_verification') {
+    const me = await currentUser(req, env);
+    if (!me) return json({ error: 'Sign in first.' }, 401);
+    if (me.email_verified_at) return json({ user: await publicUser(env, me) });
+    // At most 3 emails an hour per account, on top of the per-IP limit.
+    await rateLimit(env.DB, 'verify-mail', 'user:' + me.id, 3, 3600, 'Too many emails. Try again later.');
+    if (!(await sendVerification(env, me.id, me.email))) return json({ error: 'Email is not available right now. Try again later.' }, 503);
+    return json({ ok: true });
   }
 
   const pass = typeof body.password === 'string' ? body.password : body.password == null ? '' : String(body.password);
@@ -53,7 +91,8 @@ export async function handleAuth(req: Request, env: Env): Promise<Response> {
       .bind(await sha256Hex(token)).first<{ id: number; user_id: number }>();
     if (!row) return json({ error: 'This reset link is invalid or has expired. Request a new one.' }, 400);
     await env.DB.batch([
-      env.DB.prepare('UPDATE users SET password_hash = ? WHERE id = ?').bind(await hashPassword(pass, iterations(env)), row.user_id),
+      // The reset link reached their inbox, which also confirms the email.
+      env.DB.prepare("UPDATE users SET password_hash = ?, email_verified_at = COALESCE(email_verified_at, datetime('now')) WHERE id = ?").bind(await hashPassword(pass, iterations(env)), row.user_id),
       env.DB.prepare("UPDATE password_resets SET used_at = datetime('now') WHERE id = ?").bind(row.id),
       // A password reset signs out every other session for this account.
       env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(row.user_id),
@@ -88,6 +127,7 @@ export async function handleAuth(req: Request, env: Env): Promise<Response> {
     const hash = await hashPassword(pass, iterations(env));
     const res = await env.DB.prepare("INSERT INTO users (email, password_hash, free_period_start) VALUES (?, ?, date('now')) RETURNING id")
       .bind(email, hash).first<{ id: number }>();
+    if (requiresVerification(env)) await sendVerification(env, res!.id, email);
     return loggedIn(env, res!.id);
   }
 

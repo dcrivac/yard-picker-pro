@@ -88,6 +88,7 @@ img#prev{display:none;width:100%;max-height:180px;object-fit:contain;background:
 <!-- AUTH BAR -->
 <div id="authbar" style="display:flex;justify-content:flex-end;align-items:center;gap:10px;font-size:12px;margin-bottom:14px;min-height:20px">
   <span id="authWho" style="color:#888"></span>
+  <a id="authVerify" href="#" style="color:#ff6b00;text-decoration:none;font-weight:700;display:none">Resend confirmation email</a>
   <a id="authBuy" href="#" onclick="return false" style="color:#2e7d32;text-decoration:none;font-weight:700;display:none">+ Buy credits</a>
   <a id="authLink" href="#" style="color:#ff6b00;text-decoration:none;font-weight:700;display:none">Sign in</a>
   <a id="authOut" href="#" style="color:#888;text-decoration:none;display:none">Sign out</a>
@@ -563,6 +564,8 @@ function api(body,cb){
   x.onload=function(){
     if(x.status===401){openAuth('login');S('er','Sign in to run an analysis.');cb('Sign in to run an analysis.');return;}
     if(x.status===402){authUser&&(authUser.credits=0);renderAuth();cb('You’re out of credits. Buy more to keep analyzing.');return;}
+    if(x.status===403&&x.responseText.indexOf('verify_email')>-1){cb('Confirm your email to unlock your free analyses. Check your inbox.');return;}
+    if(x.status===503){cb('Analyses are paused for today because of high demand. Please try again later.');return;}
     if(x.status!==200){cb('HTTP '+x.status+': '+x.responseText.slice(0,150));return;}
     var rem=x.getResponseHeader('X-Credits-Remaining');
     if(rem!==null&&authUser){authUser.credits=parseInt(rem,10)||0;renderAuth();}
@@ -675,6 +678,7 @@ function runAnalyze(){
   // Analysis requires an account (it's the paid, AI-cost step). Inventory
   // fetching stays free/anonymous.
   if(!authUser){openAuth('login');S('er','Sign in to run an analysis — 5 free per month.');return;}
+  if(authUser.credits<=0&&authUser.verified===false){S('er','Confirm your email to unlock 5 free analyses a month. Check your inbox.');return;}
   if(authUser.credits<=0){openAuth('login');S('er','You’re out of credits this month.');return;}
   // Use selected vehicles if any, otherwise use filtered list
   var sel = filtered.filter(function(v){ return v._sel; });
@@ -1039,12 +1043,14 @@ var authUser=null, authMode='login';
 function authGet(id){return document.getElementById(id);}
 function renderAuth(){
   if(authUser){
-    authGet('authWho').textContent=authUser.email+' · '+authUser.credits+' credits';
+    authGet('authWho').textContent=authUser.email+' · '+authUser.credits+' credits'+(authUser.verified===false?' · email not confirmed':'');
+    authGet('authVerify').style.display=authUser.verified===false?'inline':'none';
     authGet('authLink').style.display='none';
     authGet('authOut').style.display='inline';
     authGet('authBuy').style.display='inline';
   }else{
     authGet('authWho').textContent='';
+    authGet('authVerify').style.display='none';
     authGet('authLink').style.display='inline';
     authGet('authOut').style.display='none';
     authGet('authBuy').style.display='none';
@@ -1098,6 +1104,7 @@ function submitAuth(){
     authUser=d.user||null; renderAuth(); closeAuth();
     if(authUser)refreshTracker();
     if(window.umami)umami.track(authMode==='login'?'login':authMode==='reset'?'password_reset':'signup');
+    if(authMode==='register'&&authUser&&authUser.verified===false)S('ok','Account created. Check your inbox to confirm your email and unlock 5 free analyses a month.');
   };
   x.onerror=function(){btn.disabled=false;authGet('authErr').textContent='Network error.';};
   x.send(JSON.stringify(payload));
@@ -1116,13 +1123,27 @@ authGet('authSubmit').onclick=submitAuth;
 authGet('authToggle').onclick=function(e){e.preventDefault();openAuth(authMode==='login'?'register':'login');};
 authGet('authForgot').onclick=function(e){e.preventDefault();openAuth('forgot');};
 authGet('authPass').onkeydown=function(e){if(e.key==='Enter')submitAuth();};
+authGet('authVerify').onclick=function(e){
+  e.preventDefault();
+  var x=new XMLHttpRequest();
+  x.open('POST','/auth.php',true);
+  x.setRequestHeader('Content-Type','application/json');
+  x.onload=function(){
+    var d;try{d=JSON.parse(x.responseText);}catch(err){d={};}
+    if(d.user){authUser=d.user;renderAuth();S('ok','✅ Your email is already confirmed.');return;}
+    if(d.error){S('er',d.error);return;}
+    S('ok','Sent. Check your inbox for the confirmation link.');
+  };
+  x.onerror=function(){S('er','Network error.');};
+  x.send(JSON.stringify({action:'resend_verification'}));
+};
 authGet('authBuy').onclick=function(e){e.preventDefault();if(window.umami)umami.track('buy_credits_opened');authGet('buyModal').style.display='flex';};
 authGet('buyClose').onclick=function(e){e.preventDefault();authGet('buyModal').style.display='none';};
 checkAuth();
 
 // Post-checkout landing: refresh credit count, show a toast, clean the URL.
 (function(){
-  var qs=new URLSearchParams(location.search), status=qs.get('checkout'), rt=qs.get('reset');
+  var qs=new URLSearchParams(location.search), status=qs.get('checkout'), rt=qs.get('reset'), vt=qs.get('verify');
   if(status==='success'){
     S('ok','✅ Payment received — credits added to your account.');
     var recheck=setInterval(function(){
@@ -1134,7 +1155,19 @@ checkAuth();
     S('er','Checkout cancelled. No charge was made.');
   }
   if(rt){resetToken=rt;openAuth('reset');}
-  if(status||rt){history.replaceState(null,'',location.pathname);}
+  if(vt){
+    var x=new XMLHttpRequest();
+    x.open('POST','/auth.php',true);
+    x.setRequestHeader('Content-Type','application/json');
+    x.onload=function(){
+      var d;try{d=JSON.parse(x.responseText);}catch(e){d={};}
+      if(d.user){authUser=d.user;renderAuth();refreshTracker();S('ok','✅ Email confirmed. Your free analyses are unlocked.');if(window.umami)umami.track('email_verified');}
+      else S('er',d.error||'Could not confirm your email.');
+    };
+    x.onerror=function(){S('er','Network error.');};
+    x.send(JSON.stringify({action:'verify',token:vt}));
+  }
+  if(status||rt||vt){history.replaceState(null,'',location.pathname);}
 })();
 
 </script>

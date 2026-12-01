@@ -3,7 +3,9 @@ export interface Env {
   ASSETS: Fetcher;
   APP_ORIGIN: string;
   FREE_MONTHLY?: string;
-  DAILY_COST_CEILING_USD?: string;
+  DAILY_COST_CEILING_USD?: string;      // stops free analyses (and VIN reads for free users)
+  PAID_DAILY_COST_CEILING_USD?: string; // stops everything; users with paid credits run until this
+  REQUIRE_EMAIL_VERIFICATION?: string;  // "1": free credits only after the email link is clicked
   PBKDF2_ITERATIONS?: string;
   EBAY_DELETION_ENDPOINT?: string;
   // Secrets (wrangler secret put)

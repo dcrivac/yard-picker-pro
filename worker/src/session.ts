@@ -13,6 +13,18 @@ export interface UserRow {
   free_credits_used: number;
   free_period_start: string;
   created_at: string;
+  email_verified_at: string | null;
+}
+
+export const USER_COLUMNS = 'id, email, credits, free_credits_used, free_period_start, created_at, email_verified_at';
+
+export function requiresVerification(env: Env): boolean {
+  return env.REQUIRE_EMAIL_VERIFICATION === '1';
+}
+
+// Free credits wait for a verified email when verification is on.
+export function canUseFree(env: Env, user: UserRow): boolean {
+  return !requiresVerification(env) || !!user.email_verified_at;
 }
 
 export async function createSession(db: D1Database, userId: number): Promise<string> {
@@ -32,23 +44,28 @@ export async function currentUser(req: Request, env: Env): Promise<UserRow | nul
   const token = getCookie(req, COOKIE);
   if (!token || !/^[0-9a-f]{64}$/.test(token)) return null;
   return await env.DB.prepare(
-    `SELECT u.id, u.email, u.credits, u.free_credits_used, u.free_period_start, u.created_at
+    `SELECT ${USER_COLUMNS.split(', ').map((c) => 'u.' + c).join(', ')}
        FROM sessions s JOIN users u ON u.id = s.user_id
       WHERE s.token_hash = ? AND s.expires_at > ?`
   ).bind(await sha256Hex(token), Math.floor(Date.now() / 1000)).first<UserRow>();
 }
 
+export function freeMonthly(env: Env): number {
+  return parseInt(env.FREE_MONTHLY || '5', 10) || 5;
+}
+
 // Roll the free monthly allowance on a new calendar month, then return
-// [freeRemaining, paidCredits, totalAvailable]. Same rules as db.php.
+// [freeRemaining, paidCredits, totalAvailable]. Same rules as db.php, except
+// that an unverified email gets no free credits while verification is on.
 export async function creditStatus(env: Env, user: UserRow): Promise<[number, number, number]> {
-  const freeMonthly = parseInt(env.FREE_MONTHLY || '5', 10) || 5;
   const month = new Date().toISOString().slice(0, 7);
   if (String(user.free_period_start).slice(0, 7) !== month) {
-    await env.DB.prepare('UPDATE users SET free_credits_used = 0, free_period_start = ? WHERE id = ?')
-      .bind(new Date().toISOString().slice(0, 10), user.id).run();
+    // Only roll once: a concurrent request that already rolled leaves this a no-op.
+    await env.DB.prepare('UPDATE users SET free_credits_used = 0, free_period_start = ? WHERE id = ? AND substr(free_period_start, 1, 7) != ?')
+      .bind(new Date().toISOString().slice(0, 10), user.id, month).run();
     user.free_credits_used = 0;
   }
-  const free = Math.max(0, freeMonthly - user.free_credits_used);
+  const free = canUseFree(env, user) ? Math.max(0, freeMonthly(env) - user.free_credits_used) : 0;
   const paid = user.credits;
   return [free, paid, free + paid];
 }
