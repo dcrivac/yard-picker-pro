@@ -7,10 +7,14 @@
 //   only runs while budget is left. A part with no lookup keeps the AI
 //   estimate, exactly as when eBay fails in the PHP app.
 // - eBay lookups run 6 at a time instead of one by one.
-// - Caches, rate limits and the daily cost ceiling live in D1.
+// - Caches, rate limits and the daily cost ceilings live in D1.
+// - Two daily ceilings: DAILY_COST_CEILING_USD stops free use, and users who
+//   hold paid credits keep going until PAID_DAILY_COST_CEILING_USD.
+// - A credit is reserved with a conditional UPDATE before the Anthropic call
+//   and given back if the call fails, so parallel requests can't overspend.
 import type { Env } from '../env';
 import { clientIp, HttpError, json, readJson } from '../http';
-import { creditStatus, currentUser } from '../session';
+import { canUseFree, creditStatus, currentUser, freeMonthly, type UserRow } from '../session';
 import { getDailyCost, rateLimit, recordCost } from '../store';
 import { Budget, BudgetExceeded, pool } from '../lib/budget';
 import { buildAnalysisPrompt, findLKQPrice, validateVehicles, type CleanVehicle } from '../lib/analyze';
@@ -41,8 +45,10 @@ export async function handleApi(req: Request, env: Env): Promise<Response> {
   await rateLimit(env.DB, 'api-min', ip, 10, 60);
   await rateLimit(env.DB, 'api-day', ip, 50, 86400);
 
-  const ceiling = parseFloat(env.DAILY_COST_CEILING_USD || '5') || 5;
-  if ((await getDailyCost(env.DB)) >= ceiling) fail(503, `Daily cost ceiling reached ($${ceiling})`, { 'Retry-After': '3600' });
+  const freeCeiling = parseFloat(env.DAILY_COST_CEILING_USD || '5') || 5;
+  const paidCeiling = Math.max(freeCeiling, parseFloat(env.PAID_DAILY_COST_CEILING_USD || '') || freeCeiling);
+  const spent = await getDailyCost(env.DB);
+  if (spent >= paidCeiling) fail(503, `Daily cost ceiling reached ($${paidCeiling})`, { 'Retry-After': '3600' });
 
   const decoded = await readJson(req, 2_000_000);
   if (!decoded) fail(400, 'Invalid JSON');
@@ -65,7 +71,20 @@ export async function handleApi(req: Request, env: Env): Promise<Response> {
   const me = await currentUser(req, env);
   if (!me) fail(401, 'Sign in required');
   let [freeRemaining, paidCredits, totalAvail] = await creditStatus(env, me);
-  if (mode === 'analyze' && totalAvail <= 0) fail(402, 'Out of credits for user ' + me.id, { 'X-Credits-Remaining': '0' });
+  // Past the free ceiling, only users who have bought credits keep going.
+  if (spent >= freeCeiling && paidCredits <= 0) fail(503, `Free daily cost ceiling reached ($${freeCeiling})`, { 'Retry-After': '3600' });
+  if (mode === 'analyze' && totalAvail <= 0) {
+    if (!canUseFree(env, me) && paidCredits <= 0) {
+      throw new HttpError(403, 'Email not verified for user ' + me.id, { error: { message: 'Confirm your email to unlock free analyses.', code: 'verify_email' } }, { 'X-Credits-Remaining': '0' });
+    }
+    fail(402, 'Out of credits for user ' + me.id, { 'X-Credits-Remaining': '0' });
+  }
+  // Hold one credit for this analysis before spending anything on it.
+  let held: 'free' | 'paid' | null = null;
+  if (mode === 'analyze') {
+    held = await reserveCredit(env, me);
+    if (!held) fail(402, 'Out of credits (lost a race) for user ' + me.id, { 'X-Credits-Remaining': '0' });
+  }
 
   const budget = new Budget();
 
@@ -97,20 +116,25 @@ export async function handleApi(req: Request, env: Env): Promise<Response> {
     maxTokens = 100;
   }
 
-  let ar: Response;
+  let ar!: Response;
+  let responseText = '';
   try {
     ar = await budget.fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY!, 'anthropic-version': '2023-06-01' },
       body: JSON.stringify({ model: MODEL, max_tokens: maxTokens, messages: [{ role: 'user', content }] }),
     });
+    responseText = await ar.text();
   } catch (e) {
+    if (held) await releaseCredit(env, me.id, held);
     fail(502, 'Anthropic fetch error: ' + String(e));
   }
-  const responseText = await ar.text();
-  if (!responseText) fail(502, `Empty response from Anthropic (HTTP ${ar.status})`);
-  // Don't proxy upstream error messages; they reveal billing/quota state.
-  if (ar.status < 200 || ar.status >= 300) fail(502, `Anthropic HTTP ${ar.status}: ${responseText.slice(0, 500)}`);
+  if (!responseText || ar.status < 200 || ar.status >= 300) {
+    if (held) await releaseCredit(env, me.id, held);
+    if (!responseText) fail(502, `Empty response from Anthropic (HTTP ${ar.status})`);
+    // Don't proxy upstream error messages; they reveal billing/quota state.
+    fail(502, `Anthropic HTTP ${ar.status}: ${responseText.slice(0, 500)}`);
+  }
 
   let parsed: any = null;
   try { parsed = JSON.parse(responseText); } catch { /* handled below */ }
@@ -119,18 +143,12 @@ export async function handleApi(req: Request, env: Env): Promise<Response> {
   // VIN reads are free: hand the reply straight back.
   if (mode !== 'analyze') return json(parsed ?? {}, ar.status);
 
-  // Deduct 1 credit now that the call succeeded: free allowance first.
-  if (freeRemaining > 0) {
-    await env.DB.batch([
-      env.DB.prepare('UPDATE users SET free_credits_used = free_credits_used + 1 WHERE id = ?').bind(me.id),
-      env.DB.prepare('INSERT INTO credit_events (user_id, delta, reason) VALUES (?, 0, ?)').bind(me.id, 'analysis_free'),
-    ]);
-    freeRemaining--;
+  // The call succeeded, so the held credit is spent: record it in the ledger.
+  if (held === 'free') {
+    await env.DB.prepare('INSERT INTO credit_events (user_id, delta, reason) VALUES (?, 0, ?)').bind(me.id, 'analysis_free').run();
+    freeRemaining = Math.max(0, freeRemaining - 1);
   } else {
-    await env.DB.batch([
-      env.DB.prepare('UPDATE users SET credits = MAX(credits - 1, 0) WHERE id = ?').bind(me.id),
-      env.DB.prepare('INSERT INTO credit_events (user_id, delta, reason) VALUES (?, -1, ?)').bind(me.id, 'analysis_paid'),
-    ]);
+    await env.DB.prepare('INSERT INTO credit_events (user_id, delta, reason) VALUES (?, -1, ?)').bind(me.id, 'analysis_paid').run();
     paidCredits = Math.max(0, paidCredits - 1);
   }
   const creditsHeader = { 'X-Credits-Remaining': String(freeRemaining + paidCredits) };
@@ -149,6 +167,26 @@ export async function handleApi(req: Request, env: Env): Promise<Response> {
     block.text = t.slice(0, s) + JSON.stringify(cars) + t.slice(e + 1);
   }
   return json(parsed, ar.status, creditsHeader);
+}
+
+// Takes one credit, free allowance first, only if one is still there.
+// Each UPDATE checks the balance itself, so two parallel requests can't
+// both spend the last credit.
+async function reserveCredit(env: Env, me: UserRow): Promise<'free' | 'paid' | null> {
+  if (canUseFree(env, me)) {
+    const r = await env.DB.prepare('UPDATE users SET free_credits_used = free_credits_used + 1 WHERE id = ? AND free_credits_used < ?')
+      .bind(me.id, freeMonthly(env)).run();
+    if (r.meta.changes > 0) return 'free';
+  }
+  const r = await env.DB.prepare('UPDATE users SET credits = credits - 1 WHERE id = ? AND credits > 0').bind(me.id).run();
+  return r.meta.changes > 0 ? 'paid' : null;
+}
+
+async function releaseCredit(env: Env, userId: number, held: 'free' | 'paid'): Promise<void> {
+  const sql = held === 'free'
+    ? 'UPDATE users SET free_credits_used = MAX(free_credits_used - 1, 0) WHERE id = ?'
+    : 'UPDATE users SET credits = credits + 1 WHERE id = ?';
+  try { await env.DB.prepare(sql).bind(userId).run(); } catch (e) { console.log('releaseCredit failed', userId, held, String(e)); }
 }
 
 interface PartJob { part: any; vehicle: CleanVehicle; clean: string; compat: Record<string, string>; aiAvg: number; cat: string; result: EbayResult | null; usable: boolean }

@@ -76,21 +76,38 @@ Worker). None are stored in this repo.
 | `EBAY_VERIFICATION_TOKEN` | eBay account-deletion endpoint |
 | `STRIPE_SECRET_KEY` | checkout |
 | `STRIPE_WEBHOOK_SECRET` | the webhook (a new one, from the new endpoint) |
-| `RESEND_API_KEY`, `RESEND_FROM` | password-reset email |
+| `RESEND_API_KEY`, `RESEND_FROM` | password-reset and email-confirmation email |
+
+## Settings (vars in `wrangler.jsonc`)
+
+| Name | What it does |
+| --- | --- |
+| `FREE_MONTHLY` | free analyses per account per calendar month |
+| `DAILY_COST_CEILING_USD` | daily Anthropic spend at which free use stops |
+| `PAID_DAILY_COST_CEILING_USD` | daily spend at which everything stops; users holding paid credits keep going until here |
+| `REQUIRE_EMAIL_VERIFICATION` | `"1"`: free credits only after the emailed link is clicked. Turn on only once Resend works, or new signups get no free credits |
 
 ## Deploy and cut over
 
 1. The `yardpicker` D1 database exists on the Davidcrivac@gmail account with
    the schema applied (id in `wrangler.jsonc`).
 2. Copy the data: see the top of `scripts/mysql-to-d1.py`.
-3. Set the secrets above, then `npm run deploy`.
+3. Set the secrets above, then `npm run deploy`. It applies any new D1
+   migration to `yardpicker` before deploying, because the code expects the
+   new columns.
 4. `yardpicker.crivac.com` is set as a Custom Domain in `wrangler.jsonc`, so
    the first deploy adds its DNS record on the crivac.com zone.
 5. In Stripe, add a webhook endpoint for
-   `https://yardpicker.crivac.com/stripe-webhook.php`
-   (`checkout.session.completed`) and set its signing secret as
-   `STRIPE_WEBHOOK_SECRET`. The URL is unchanged, so the old endpoint can
-   stay until the switch; afterwards remove whichever is unused.
-6. The eBay deletion endpoint URL is unchanged; re-run eBay's verification
-   once to confirm the Worker answers it.
-7. In Resend, check the sending domain still verifies.
+   `https://yardpicker.crivac.com/stripe-webhook.php` with the events
+   `checkout.session.completed`, `charge.refunded`, `charge.dispute.created`
+   and `charge.dispute.closed`, and set its signing secret as
+   `STRIPE_WEBHOOK_SECRET`. The PHP setup notes used
+   `crivac.com/stripe-webhook.php`; delete any endpoint left at that address.
+   Refunds and disputes take the purchase's credits back (never below 0);
+   a won dispute gives them back.
+6. The eBay deletion endpoint is also a new URL:
+   `https://yardpicker.crivac.com/ebay-deletion.php`. Enter it in eBay's
+   developer portal (Alerts & Notifications) with the same verification
+   token as `EBAY_VERIFICATION_TOKEN`, and let eBay verify it.
+7. In Resend, verify the sending domain, set `RESEND_API_KEY` and
+   `RESEND_FROM`, then set `REQUIRE_EMAIL_VERIFICATION` to `"1"`.

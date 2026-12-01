@@ -20,6 +20,10 @@
     "APP_ORIGIN": "https://yardpicker.crivac.com",
     "FREE_MONTHLY": "5",
     "DAILY_COST_CEILING_USD": "5",
+    // Users holding paid credits keep analyzing until this one.
+    "PAID_DAILY_COST_CEILING_USD": "25",
+    // Turn on ("1") once Resend is set up, or new signups get no free credits.
+    "REQUIRE_EMAIL_VERIFICATION": "0",
     "PBKDF2_ITERATIONS": "100000"
   },
   "d1_databases": [
@@ -39,6 +43,8 @@
         "APP_ORIGIN": "https://yardpicker-dev.davidcrivac.workers.dev",
         "FREE_MONTHLY": "5",
         "DAILY_COST_CEILING_USD": "1",
+        "PAID_DAILY_COST_CEILING_USD": "5",
+        "REQUIRE_EMAIL_VERIFICATION": "1",
         "PBKDF2_ITERATIONS": "100000"
       },
       "d1_databases": [

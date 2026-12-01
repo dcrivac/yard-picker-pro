@@ -70,6 +70,7 @@ export async function cleanup(db: D1Database): Promise<void> {
     db.prepare('DELETE FROM cache WHERE expires_at < ?').bind(t),
     db.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(t),
     db.prepare("DELETE FROM password_resets WHERE expires_at < datetime('now', '-7 days')"),
+    db.prepare("DELETE FROM email_verifications WHERE expires_at < datetime('now', '-7 days')"),
     db.prepare("DELETE FROM daily_cost WHERE day < date('now', '-30 days')"),
   ]);
 }
