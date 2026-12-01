@@ -22,8 +22,8 @@
     "DAILY_COST_CEILING_USD": "5",
     // Users holding paid credits keep analyzing until this one.
     "PAID_DAILY_COST_CEILING_USD": "25",
-    // Turn on ("1") once Resend is set up, or new signups get no free credits.
-    "REQUIRE_EMAIL_VERIFICATION": "0",
+    // "1": free credits only after the emailed link is clicked. Needs RESEND_API_KEY and RESEND_FROM.
+    "REQUIRE_EMAIL_VERIFICATION": "1",
     "PBKDF2_ITERATIONS": "100000"
   },
   "d1_databases": [
