@@ -72,7 +72,7 @@ Credits are added only by the webhook. Create an endpoint at `https://yardpicker
 - `charge.dispute.created`
 - `charge.dispute.closed`
 
-Set the endpoint's API version to `2026-03-25.dahlia` so it matches the session calls.
+Use a Snapshot payload, not Thin. Any recent API version works for the endpoint (the Dashboard may not list `2026-03-25.dahlia`); the newest offered is fine. The webhook only reads fields that are the same across recent versions: type, metadata, customer, payment_intent, payment_status, amounts, refunded and dispute status.
 
 ### 3. Wallet buttons (optional)
 
