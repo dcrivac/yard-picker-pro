@@ -78,9 +78,9 @@ Use a Snapshot payload, not Thin. Any recent API version works for the endpoint 
 
 Apple Pay and Google Pay show in the form only on registered domains. Add `yardpicker.crivac.com` at https://dashboard.stripe.com/settings/payment_method_domains.
 
-### 4. Privacy page
+### 4. Privacy page and refund policy
 
-`privacy.html` says checkout "happens on Stripe's page". The form now sits inside Yard Picker Pro (still a Stripe frame), buyers can choose to let Stripe save their card, and the form asks for an optional full name. Update that sentence before going live.
+Done in the refund-policy PR: `privacy.html` now describes the in-page Stripe form, saved cards and the optional name, and `terms.html` has a Credits, payments and refunds section (full refund within 14 days for an unused pack).
 
 ## Saved cards
 
