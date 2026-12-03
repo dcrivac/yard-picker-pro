@@ -30,6 +30,8 @@ These came from Checkout Studio and are set on every Checkout Session.
 | automatic_tax.enabled | `false` |
 | submit_type | `auto` |
 | saved_payment_method_options.payment_method_save | `enabled` |
+| name_collection.individual.enabled | `true` |
+| name_collection.individual.optional | `true` |
 | integration_identifier | `custom_embedded_web_0001` |
 | payment_method_collection | not sent. Stripe accepts it only in `subscription` mode, and this is `payment` mode. |
 
@@ -42,6 +44,7 @@ These came from Checkout Studio and are set on every Checkout Session.
 | return_url | (none) | `{APP_ORIGIN}/yp2.html?checkout=success` | Where the form sends the buyer after paying. |
 | customer | (none) | the buyer's stored Stripe Customer ID | Saved cards show up again. Sent only once the user has one. See "Saved cards" below. |
 | customer_creation | (none) | `always`, only when no Customer ID is stored yet | Saving a card needs a Stripe Customer. |
+| name_collection | (none) | individual name, optional | Added in Checkout Studio. The form shows an optional full-name field; Stripe saves it on the Customer (`individual_name`). |
 | Stripe-Version header | (account default) | `2026-03-25.dahlia` | `ui_mode: form` needs Dahlia or later. |
 
 Kept as they were: `client_reference_id`, `metadata[user_id]`, `metadata[credits]`, `line_items`. `customer_email` is still sent on a user's first purchase, and dropped once `customer` is sent, because Stripe refuses the two together.
@@ -77,7 +80,7 @@ Apple Pay and Google Pay show in the form only on registered domains. Add `yardp
 
 ### 4. Privacy page
 
-`privacy.html` says checkout "happens on Stripe's page". The form now sits inside Yard Picker Pro (still a Stripe frame), and buyers can choose to let Stripe save their card. Update that sentence before going live.
+`privacy.html` says checkout "happens on Stripe's page". The form now sits inside Yard Picker Pro (still a Stripe frame), buyers can choose to let Stripe save their card, and the form asks for an optional full name. Update that sentence before going live.
 
 ## Saved cards
 

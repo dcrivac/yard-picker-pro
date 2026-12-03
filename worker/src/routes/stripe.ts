@@ -36,6 +36,8 @@ export async function handleCheckout(req: Request, env: Env): Promise<Response> 
     'automatic_tax[enabled]': 'false',
     submit_type: 'auto',
     'saved_payment_method_options[payment_method_save]': 'enabled',
+    'name_collection[individual][enabled]': 'true',
+    'name_collection[individual][optional]': 'true',
     integration_identifier: 'custom_embedded_web_0001',
     client_reference_id: String(me.id),
     'line_items[0][quantity]': '1',

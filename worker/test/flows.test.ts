@@ -173,6 +173,7 @@ describe('checkout', () => {
       mode: 'payment', ui_mode: 'form', return_url: 'https://example.test/yp2.html?checkout=success',
       billing_address_collection: 'auto', 'phone_number_collection[enabled]': 'false', 'automatic_tax[enabled]': 'false',
       submit_type: 'auto', 'saved_payment_method_options[payment_method_save]': 'enabled', customer_creation: 'always',
+      'name_collection[individual][enabled]': 'true', 'name_collection[individual][optional]': 'true',
       integration_identifier: 'custom_embedded_web_0001', client_reference_id: String(id),
       'line_items[0][price_data][unit_amount]': '500', 'metadata[user_id]': String(id), 'metadata[credits]': '30',
     });
