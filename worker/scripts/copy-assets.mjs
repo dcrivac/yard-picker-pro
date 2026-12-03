@@ -8,11 +8,17 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..');
 const out = join(here, '..', 'public');
-const FILES = ['index.html', 'yp2.html', 'privacy.html', 'terms.html', 'sitemap.xml', 'robots.txt'];
+const FILES = [
+  'index.html', 'yp2.html', 'privacy.html', 'terms.html', 'sitemap.xml', 'robots.txt',
+  'favicon.ico', 'icon.svg', 'apple-touch-icon.png', 'manifest.webmanifest',
+];
+// Home-screen icons named in manifest.webmanifest.
+const DIRS = ['icons'];
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 for (const f of FILES) cpSync(join(root, f), join(out, f));
+for (const d of DIRS) cpSync(join(root, d), join(out, d), { recursive: true });
 // Same no-cache rule the old .htaccess set for HTML.
 writeFileSync(join(out, '_headers'), '/*.html\n  Cache-Control: no-cache, no-store, must-revalidate\n/\n  Cache-Control: no-cache, no-store, must-revalidate\n');
-console.log('copied', FILES.length, 'files to public/');
+console.log('copied', FILES.length, 'files and', DIRS.length, 'folder to public/');
