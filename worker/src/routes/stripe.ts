@@ -6,26 +6,40 @@ import { json, text } from '../http';
 import { hmacSha256Hex, safeEqual } from '../crypto';
 import { currentUser } from '../session';
 
+// Must match the Stripe.js version yp2.html loads (js.stripe.com/dahlia).
+export const STRIPE_API_VERSION = '2026-03-25.dahlia';
+
 export const PACKS: Record<string, { credits: number; usd_cents: number; label: string }> = {
   small: { credits: 30, usd_cents: 500, label: '30 analyses' },
   large: { credits: 100, usd_cents: 1500, label: '100 analyses' },
 };
 
-// GET /checkout.php?pack=small|large -> 303 to Stripe's hosted checkout.
+// POST /checkout.php?pack=small|large -> JSON for Stripe's embedded checkout form.
 export async function handleCheckout(req: Request, env: Env): Promise<Response> {
+  if (req.method !== 'POST') return text('Method not allowed.', 405);
   const me = await currentUser(req, env);
   if (!me) return text('Sign in first, then try again.', 401);
   const pack = PACKS[new URL(req.url).searchParams.get('pack') || ''];
   if (!pack) return text('Unknown credit pack.', 400);
-  if (!env.STRIPE_SECRET_KEY) return text('Payments are not configured yet.', 503);
+  if (!env.STRIPE_SECRET_KEY || !env.STRIPE_PUBLISHABLE_KEY) return text('Payments are not configured yet.', 503);
 
   const origin = appOrigin(env);
+  const saved = await env.DB.prepare('SELECT stripe_customer_id FROM users WHERE id = ?').bind(me.id).first<{ stripe_customer_id: string | null }>();
   const params = new URLSearchParams({
     mode: 'payment',
-    success_url: `${origin}/yp2.html?checkout=success`,
-    cancel_url: `${origin}/yp2.html?checkout=cancelled`,
+    // Settings from Checkout Studio. payment_method_collection is left out
+    // because Stripe only accepts it in subscription mode.
+    ui_mode: 'form',
+    return_url: `${origin}/yp2.html?checkout=success`,
+    billing_address_collection: 'auto',
+    'phone_number_collection[enabled]': 'false',
+    'automatic_tax[enabled]': 'false',
+    submit_type: 'auto',
+    'saved_payment_method_options[payment_method_save]': 'enabled',
+    'name_collection[individual][enabled]': 'true',
+    'name_collection[individual][optional]': 'true',
+    integration_identifier: 'custom_embedded_web_0001',
     client_reference_id: String(me.id),
-    customer_email: me.email,
     'line_items[0][quantity]': '1',
     'line_items[0][price_data][currency]': 'usd',
     'line_items[0][price_data][unit_amount]': String(pack.usd_cents),
@@ -33,17 +47,34 @@ export async function handleCheckout(req: Request, env: Env): Promise<Response> 
     'metadata[user_id]': String(me.id),
     'metadata[credits]': String(pack.credits),
   });
-  const r = await fetch('https://api.stripe.com/v1/checkout/sessions', {
+  // Saving a card needs a Stripe customer. Reuse the buyer's (so saved cards
+  // show again), or have Checkout create one; the webhook stores its ID.
+  const withCustomer = (id: string | null) => {
+    const p = new URLSearchParams(params);
+    if (id) p.set('customer', id);
+    else { p.set('customer_creation', 'always'); p.set('customer_email', me.email); }
+    return p;
+  };
+  const create = (p: URLSearchParams) => fetch('https://api.stripe.com/v1/checkout/sessions', {
     method: 'POST',
-    headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: params.toString(),
+    // ui_mode "form" needs the Dahlia API version or later.
+    headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded', 'Stripe-Version': STRIPE_API_VERSION },
+    body: p.toString(),
   });
-  const data = (await r.json().catch(() => null)) as { url?: string } | null;
-  if (r.status !== 200 || !data?.url) {
+  let r = await create(withCustomer(saved?.stripe_customer_id ?? null));
+  let data = (await r.json().catch(() => null)) as { client_secret?: string; error?: { param?: string } } | null;
+  if (saved?.stripe_customer_id && data?.error?.param === 'customer') {
+    // The stored customer is gone (deleted, or from the other mode's keys): forget it and start fresh.
+    console.log('Stripe customer rejected, creating a new one', saved.stripe_customer_id);
+    await env.DB.prepare('UPDATE users SET stripe_customer_id = NULL WHERE id = ?').bind(me.id).run();
+    r = await create(withCustomer(null));
+    data = (await r.json().catch(() => null)) as typeof data;
+  }
+  if (r.status !== 200 || !data?.client_secret) {
     console.log('Stripe session create failed', r.status, JSON.stringify(data).slice(0, 500));
     return text('Could not start checkout. Please try again.', 502);
   }
-  return new Response(null, { status: 303, headers: { Location: data.url } });
+  return json({ client_secret: data.client_secret, publishable_key: env.STRIPE_PUBLISHABLE_KEY });
 }
 
 // Stripe-Signature: t=<timestamp>,v1=<hex hmac>[,v1=...]
@@ -114,6 +145,7 @@ export async function handleStripeWebhook(req: Request, env: Env): Promise<Respo
     const sessionId = String(session.id ?? '');
     const userId = parseInt(session.metadata?.user_id, 10) || 0;
     const credits = parseInt(session.metadata?.credits, 10) || 0;
+    const customer = typeof session.customer === 'string' && session.customer ? session.customer : null;
     const paid = session.payment_status === 'paid';
     if (paid && userId > 0 && credits > 0) {
       // D1 batches are atomic: if the ledger insert hits UNIQUE(ref, reason)
@@ -125,6 +157,8 @@ export async function handleStripeWebhook(req: Request, env: Env): Promise<Respo
           // Remember the payment intent so a later refund or dispute can find this purchase.
           env.DB.prepare('INSERT OR IGNORE INTO purchases (session_id, payment_intent, user_id, credits, amount_cents) VALUES (?, ?, ?, ?, ?)')
             .bind(sessionId, String(session.payment_intent ?? sessionId), userId, credits, parseInt(session.amount_total, 10) || 0),
+          // Remember the buyer's Stripe customer so saved cards show up next time.
+          env.DB.prepare('UPDATE users SET stripe_customer_id = COALESCE(?, stripe_customer_id) WHERE id = ?').bind(customer, userId),
         ]);
       } catch (e) {
         const msg = String(e);

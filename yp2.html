@@ -11,6 +11,8 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ff6b00'/%3E%3Ctext x='32' y='46' font-family='Arial,sans-serif' font-size='38' font-weight='800' fill='%23fff' text-anchor='middle'%3EY%3C/text%3E%3C/svg%3E">
 <script defer src="https://cloud.umami.is/script.js" data-website-id="d2711bf3-1b3b-44fa-be2d-6d086d45a68c"></script>
 <script src="https://js.sentry-cdn.com/259b76796d9c62b39f751c9f20576711.min.js" crossorigin="anonymous"></script>
+<!-- Stripe.js must load from js.stripe.com (PCI). The dahlia path matches the API version the Worker uses. -->
+<script src="https://js.stripe.com/dahlia/stripe.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#111111;color:#f0f0f0;font-family:-apple-system,sans-serif;padding:16px;max-width:480px;margin:0 auto;padding-bottom:80px}
@@ -96,17 +98,22 @@ img#prev{display:none;width:100%;max-height:180px;object-fit:contain;background:
 
 <!-- BUY CREDITS MODAL -->
 <div id="buyModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1000;align-items:center;justify-content:center;padding:20px">
-  <div style="background:#1a1a1a;border:1px solid #2a2a2a;border-radius:8px;max-width:340px;width:100%;padding:22px">
+  <div id="buyCard" style="background:#1a1a1a;border:1px solid #2a2a2a;border-radius:8px;max-width:340px;width:100%;max-height:92vh;overflow-y:auto;padding:22px">
     <div style="font-size:16px;font-weight:800;color:#fff;margin-bottom:4px">Buy credits</div>
     <div style="font-size:11px;color:#888;margin-bottom:16px">1 credit = 1 analysis batch (up to 5 vehicles, 10 parts each).</div>
-    <a href="/checkout.php?pack=small" onclick="if(window.umami)umami.track('checkout_started',{pack:'small'})" style="display:block;background:#1a1000;border:1px solid #ff6b00;border-radius:6px;padding:14px;margin-bottom:10px;text-decoration:none">
+    <div id="buyPacks">
+    <a href="#" onclick="startCheckout('small');return false" style="display:block;background:#1a1000;border:1px solid #ff6b00;border-radius:6px;padding:14px;margin-bottom:10px;text-decoration:none">
       <div style="color:#fff;font-weight:700;font-size:14px">30 analyses — $5</div>
       <div style="color:#888;font-size:11px">17¢ each</div>
     </a>
-    <a href="/checkout.php?pack=large" onclick="if(window.umami)umami.track('checkout_started',{pack:'large'})" style="display:block;background:#1a1000;border:1px solid #ff6b00;border-radius:6px;padding:14px;margin-bottom:10px;text-decoration:none">
+    <a href="#" onclick="startCheckout('large');return false" style="display:block;background:#1a1000;border:1px solid #ff6b00;border-radius:6px;padding:14px;margin-bottom:10px;text-decoration:none">
       <div style="color:#fff;font-weight:700;font-size:14px">100 analyses — $15</div>
       <div style="color:#888;font-size:11px">15¢ each · best value</div>
     </a>
+    </div>
+    <div id="buyMsg" style="display:none;font-size:12px;color:#888;margin-bottom:10px"></div>
+    <!-- Stripe's embedded checkout form mounts here. -->
+    <div id="checkout-form" style="display:none;background:#fff;border-radius:6px;padding:12px;margin-bottom:10px"></div>
     <div style="text-align:center;margin-top:6px"><a id="buyClose" href="#" style="color:#555;font-size:11px;text-decoration:none">Cancel</a></div>
   </div>
 </div>
@@ -1138,7 +1145,41 @@ authGet('authVerify').onclick=function(e){
   x.send(JSON.stringify({action:'resend_verification'}));
 };
 authGet('authBuy').onclick=function(e){e.preventDefault();if(window.umami)umami.track('buy_credits_opened');authGet('buyModal').style.display='flex';};
-authGet('buyClose').onclick=function(e){e.preventDefault();authGet('buyModal').style.display='none';};
+authGet('buyClose').onclick=function(e){e.preventDefault();authGet('buyModal').style.display='none';resetCheckout();};
+
+// Embedded Stripe checkout: the Worker creates the Checkout Session, Stripe's
+// form collects payment in its own iframe, then Stripe sends the buyer back to
+// yp2.html?checkout=success. Credits are added by the webhook, not here.
+var checkoutForm=null;
+// Appearance from Checkout Studio.
+var CHECKOUT_APPEARANCE={theme:'stripe',labels:'auto',inputs:'spaced',variables:{borderRadius:'4px',colorBackground:'#ffffff',colorDanger:'#df1b41',colorPrimary:'#0570de',colorSuccess:'#00c853',colorText:'#30313d',fontFamily:'default',fontSizeBase:'16px',spacingUnit:'4px'}};
+function buyMsg(t){var m=authGet('buyMsg');m.textContent=t||'';m.style.display=t?'block':'none';}
+function resetCheckout(){
+  if(checkoutForm){try{checkoutForm.destroy();}catch(e){}checkoutForm=null;}
+  var c=authGet('checkout-form');c.innerHTML='';c.style.display='none';
+  authGet('buyPacks').style.display='block';authGet('buyCard').style.maxWidth='340px';buyMsg('');
+}
+async function startCheckout(pack){
+  if(window.umami)umami.track('checkout_started',{pack:pack});
+  if(!window.Stripe){buyMsg('Payments could not load. Check your connection and try again.');return;}
+  authGet('buyPacks').style.display='none';buyMsg('Loading secure checkout…');
+  try{
+    var r=await fetch('/checkout.php?pack='+encodeURIComponent(pack),{method:'POST',credentials:'same-origin'});
+    if(!r.ok){var t=await r.text();resetCheckout();buyMsg(t||'Could not start checkout. Please try again.');return;}
+    var d=await r.json();
+    var checkout=Stripe(d.publishable_key).initCheckoutFormSdk({clientSecret:d.client_secret,appearance:CHECKOUT_APPEARANCE});
+    var c=authGet('checkout-form');c.style.display='block';authGet('buyCard').style.maxWidth='480px';buyMsg('');
+    checkoutForm=checkout.createForm({layout:'expanded'});
+    checkoutForm.mount('#checkout-form');
+    var loaded=await checkout.loadActions();
+    if(loaded.type==='success'){
+      checkoutForm.on('confirm',async function(event){
+        try{await loaded.actions.confirm({formConfirmEvent:event});}
+        catch(err){console.error('Payment confirmation error:',err);}
+      });
+    }else{resetCheckout();buyMsg('Could not start checkout. Please try again.');}
+  }catch(e){console.error(e);resetCheckout();buyMsg('Could not start checkout. Please try again.');}
+}
 checkAuth();
 
 // Post-checkout landing: refresh credit count, show a toast, clean the URL.

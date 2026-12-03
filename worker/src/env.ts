@@ -14,6 +14,7 @@ export interface Env {
   EBAY_CLIENT_SECRET?: string;
   EBAY_VERIFICATION_TOKEN?: string;
   STRIPE_SECRET_KEY?: string;
+  STRIPE_PUBLISHABLE_KEY?: string; // pk_..., sent to the browser for the checkout form
   STRIPE_WEBHOOK_SECRET?: string;
   RESEND_API_KEY?: string;
   RESEND_FROM?: string;

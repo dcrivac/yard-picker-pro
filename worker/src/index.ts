@@ -21,7 +21,7 @@ const ROUTES: Record<string, Route> = {
   '/scrape.php': { handler: handleScrape, methods: 'GET, OPTIONS', cors: true },
   '/vin.php': { handler: handleVin, methods: 'GET, OPTIONS', cors: true },
   '/ebay.php': { handler: handleEbayDebug, methods: 'GET, OPTIONS', cors: true },
-  '/checkout.php': { handler: handleCheckout, methods: 'GET' },
+  '/checkout.php': { handler: handleCheckout, methods: 'POST' },
   '/stripe-webhook.php': { handler: handleStripeWebhook, methods: 'POST' },
   '/ebay-deletion.php': { handler: handleEbayDeletion, methods: 'GET, POST' },
   '/prices.php': { handler: handlePrices, methods: 'GET' },
