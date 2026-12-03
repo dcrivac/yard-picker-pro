@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import type { Env } from '../src/env';
 import { hmacSha256Hex, sha256Hex } from '../src/crypto';
-import { creditsToReverse, handleStripeWebhook } from '../src/routes/stripe';
+import { creditsToReverse, handleCheckout, handleStripeWebhook } from '../src/routes/stripe';
 import { handleApi } from '../src/routes/api';
 import { handleAuth } from '../src/routes/auth';
 import { createSession } from '../src/session';
@@ -138,6 +138,45 @@ describe('Stripe webhook', () => {
     const bad = () => new Request('https://example.test/stripe-webhook.php', { method: 'POST', body: '{}', headers: { 'Stripe-Signature': `t=${Math.floor(Date.now() / 1000)},v1=00` } });
     expect((await handleStripeWebhook(bad(), env)).status).toBe(400);
     expect((await handleStripeWebhook(bad(), { ...env, STRIPE_WEBHOOK_SECRET: undefined })).status).toBe(503);
+  });
+});
+
+describe('checkout', () => {
+  async function checkout(userId: number, method = 'POST', e: Env = { ...env, STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_PUBLISHABLE_KEY: 'pk_test_x' }): Promise<Response> {
+    const cookie = (await createSession(env.DB, userId)).split(';')[0];
+    return handleCheckout(new Request('https://example.test/checkout.php?pack=small', { method, headers: { Cookie: cookie } }), e);
+  }
+
+  it('creates an embedded-form session with the Checkout Studio settings and returns its client secret', async () => {
+    const stripeFetch = vi.fn(async () => new Response(JSON.stringify({ id: 'cs_test_1', client_secret: 'cs_test_1_secret_abc' }), { status: 200 }));
+    vi.stubGlobal('fetch', stripeFetch);
+    const id = addUser();
+    const res = await checkout(id);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ client_secret: 'cs_test_1_secret_abc', publishable_key: 'pk_test_x' });
+
+    const [url, init] = stripeFetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('https://api.stripe.com/v1/checkout/sessions');
+    expect((init.headers as Record<string, string>)['Stripe-Version']).toBe('2026-03-25.dahlia');
+    const p = new URLSearchParams(String(init.body));
+    expect(Object.fromEntries(p)).toMatchObject({
+      mode: 'payment', ui_mode: 'form', return_url: 'https://example.test/yp2.html?checkout=success',
+      billing_address_collection: 'auto', 'phone_number_collection[enabled]': 'false', 'automatic_tax[enabled]': 'false',
+      submit_type: 'auto', 'saved_payment_method_options[payment_method_save]': 'enabled', customer_creation: 'always',
+      integration_identifier: 'custom_embedded_web_0001', client_reference_id: String(id),
+      'line_items[0][price_data][unit_amount]': '500', 'metadata[user_id]': String(id), 'metadata[credits]': '30',
+    });
+    for (const gone of ['success_url', 'cancel_url', 'payment_method_collection']) expect(p.has(gone)).toBe(false);
+  });
+
+  it('refuses GET, signed-out users, and missing keys without calling Stripe', async () => {
+    const stripeFetch = vi.fn();
+    vi.stubGlobal('fetch', stripeFetch);
+    const id = addUser();
+    expect((await checkout(id, 'GET')).status).toBe(405);
+    expect((await handleCheckout(new Request('https://example.test/checkout.php?pack=small', { method: 'POST' }), env)).status).toBe(401);
+    expect((await checkout(id, 'POST', { ...env, STRIPE_SECRET_KEY: 'sk_test_x' })).status).toBe(503);
+    expect(stripeFetch).not.toHaveBeenCalled();
   });
 });
 

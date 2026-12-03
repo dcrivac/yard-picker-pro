@@ -3,7 +3,7 @@
 // Test:       `npx wrangler deploy --env dev` (worker "yardpicker-dev" on workers.dev).
 // Secrets are never in this file. Set each one with `npx wrangler secret put NAME [--env dev]`:
 //   ANTHROPIC_API_KEY, EBAY_CLIENT_ID, EBAY_CLIENT_SECRET, EBAY_VERIFICATION_TOKEN,
-//   STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, RESEND_API_KEY, RESEND_FROM
+//   STRIPE_SECRET_KEY, STRIPE_PUBLISHABLE_KEY, STRIPE_WEBHOOK_SECRET, RESEND_API_KEY, RESEND_FROM
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "yardpicker",

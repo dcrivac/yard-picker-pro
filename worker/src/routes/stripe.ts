@@ -6,24 +6,38 @@ import { json, text } from '../http';
 import { hmacSha256Hex, safeEqual } from '../crypto';
 import { currentUser } from '../session';
 
+// Must match the Stripe.js version yp2.html loads (js.stripe.com/dahlia).
+export const STRIPE_API_VERSION = '2026-03-25.dahlia';
+
 export const PACKS: Record<string, { credits: number; usd_cents: number; label: string }> = {
   small: { credits: 30, usd_cents: 500, label: '30 analyses' },
   large: { credits: 100, usd_cents: 1500, label: '100 analyses' },
 };
 
-// GET /checkout.php?pack=small|large -> 303 to Stripe's hosted checkout.
+// POST /checkout.php?pack=small|large -> JSON for Stripe's embedded checkout form.
 export async function handleCheckout(req: Request, env: Env): Promise<Response> {
+  if (req.method !== 'POST') return text('Method not allowed.', 405);
   const me = await currentUser(req, env);
   if (!me) return text('Sign in first, then try again.', 401);
   const pack = PACKS[new URL(req.url).searchParams.get('pack') || ''];
   if (!pack) return text('Unknown credit pack.', 400);
-  if (!env.STRIPE_SECRET_KEY) return text('Payments are not configured yet.', 503);
+  if (!env.STRIPE_SECRET_KEY || !env.STRIPE_PUBLISHABLE_KEY) return text('Payments are not configured yet.', 503);
 
   const origin = appOrigin(env);
   const params = new URLSearchParams({
     mode: 'payment',
-    success_url: `${origin}/yp2.html?checkout=success`,
-    cancel_url: `${origin}/yp2.html?checkout=cancelled`,
+    // Settings from Checkout Studio. payment_method_collection is left out
+    // because Stripe only accepts it in subscription mode.
+    ui_mode: 'form',
+    return_url: `${origin}/yp2.html?checkout=success`,
+    billing_address_collection: 'auto',
+    'phone_number_collection[enabled]': 'false',
+    'automatic_tax[enabled]': 'false',
+    submit_type: 'auto',
+    'saved_payment_method_options[payment_method_save]': 'enabled',
+    // Saving a card needs a Stripe customer; without this the save option has nothing to attach to.
+    customer_creation: 'always',
+    integration_identifier: 'custom_embedded_web_0001',
     client_reference_id: String(me.id),
     customer_email: me.email,
     'line_items[0][quantity]': '1',
@@ -35,15 +49,16 @@ export async function handleCheckout(req: Request, env: Env): Promise<Response> 
   });
   const r = await fetch('https://api.stripe.com/v1/checkout/sessions', {
     method: 'POST',
-    headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded' },
+    // ui_mode "form" needs the Dahlia API version or later.
+    headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded', 'Stripe-Version': STRIPE_API_VERSION },
     body: params.toString(),
   });
-  const data = (await r.json().catch(() => null)) as { url?: string } | null;
-  if (r.status !== 200 || !data?.url) {
+  const data = (await r.json().catch(() => null)) as { client_secret?: string } | null;
+  if (r.status !== 200 || !data?.client_secret) {
     console.log('Stripe session create failed', r.status, JSON.stringify(data).slice(0, 500));
     return text('Could not start checkout. Please try again.', 502);
   }
-  return new Response(null, { status: 303, headers: { Location: data.url } });
+  return json({ client_secret: data.client_secret, publishable_key: env.STRIPE_PUBLISHABLE_KEY });
 }
 
 // Stripe-Signature: t=<timestamp>,v1=<hex hmac>[,v1=...]
