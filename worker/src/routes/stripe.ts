@@ -24,6 +24,7 @@ export async function handleCheckout(req: Request, env: Env): Promise<Response> 
   if (!env.STRIPE_SECRET_KEY || !env.STRIPE_PUBLISHABLE_KEY) return text('Payments are not configured yet.', 503);
 
   const origin = appOrigin(env);
+  const saved = await env.DB.prepare('SELECT stripe_customer_id FROM users WHERE id = ?').bind(me.id).first<{ stripe_customer_id: string | null }>();
   const params = new URLSearchParams({
     mode: 'payment',
     // Settings from Checkout Studio. payment_method_collection is left out
@@ -35,11 +36,8 @@ export async function handleCheckout(req: Request, env: Env): Promise<Response> 
     'automatic_tax[enabled]': 'false',
     submit_type: 'auto',
     'saved_payment_method_options[payment_method_save]': 'enabled',
-    // Saving a card needs a Stripe customer; without this the save option has nothing to attach to.
-    customer_creation: 'always',
     integration_identifier: 'custom_embedded_web_0001',
     client_reference_id: String(me.id),
-    customer_email: me.email,
     'line_items[0][quantity]': '1',
     'line_items[0][price_data][currency]': 'usd',
     'line_items[0][price_data][unit_amount]': String(pack.usd_cents),
@@ -47,13 +45,29 @@ export async function handleCheckout(req: Request, env: Env): Promise<Response> 
     'metadata[user_id]': String(me.id),
     'metadata[credits]': String(pack.credits),
   });
-  const r = await fetch('https://api.stripe.com/v1/checkout/sessions', {
+  // Saving a card needs a Stripe customer. Reuse the buyer's (so saved cards
+  // show again), or have Checkout create one; the webhook stores its ID.
+  const withCustomer = (id: string | null) => {
+    const p = new URLSearchParams(params);
+    if (id) p.set('customer', id);
+    else { p.set('customer_creation', 'always'); p.set('customer_email', me.email); }
+    return p;
+  };
+  const create = (p: URLSearchParams) => fetch('https://api.stripe.com/v1/checkout/sessions', {
     method: 'POST',
     // ui_mode "form" needs the Dahlia API version or later.
     headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded', 'Stripe-Version': STRIPE_API_VERSION },
-    body: params.toString(),
+    body: p.toString(),
   });
-  const data = (await r.json().catch(() => null)) as { client_secret?: string } | null;
+  let r = await create(withCustomer(saved?.stripe_customer_id ?? null));
+  let data = (await r.json().catch(() => null)) as { client_secret?: string; error?: { param?: string } } | null;
+  if (saved?.stripe_customer_id && data?.error?.param === 'customer') {
+    // The stored customer is gone (deleted, or from the other mode's keys): forget it and start fresh.
+    console.log('Stripe customer rejected, creating a new one', saved.stripe_customer_id);
+    await env.DB.prepare('UPDATE users SET stripe_customer_id = NULL WHERE id = ?').bind(me.id).run();
+    r = await create(withCustomer(null));
+    data = (await r.json().catch(() => null)) as typeof data;
+  }
   if (r.status !== 200 || !data?.client_secret) {
     console.log('Stripe session create failed', r.status, JSON.stringify(data).slice(0, 500));
     return text('Could not start checkout. Please try again.', 502);
@@ -129,6 +143,7 @@ export async function handleStripeWebhook(req: Request, env: Env): Promise<Respo
     const sessionId = String(session.id ?? '');
     const userId = parseInt(session.metadata?.user_id, 10) || 0;
     const credits = parseInt(session.metadata?.credits, 10) || 0;
+    const customer = typeof session.customer === 'string' && session.customer ? session.customer : null;
     const paid = session.payment_status === 'paid';
     if (paid && userId > 0 && credits > 0) {
       // D1 batches are atomic: if the ledger insert hits UNIQUE(ref, reason)
@@ -140,6 +155,8 @@ export async function handleStripeWebhook(req: Request, env: Env): Promise<Respo
           // Remember the payment intent so a later refund or dispute can find this purchase.
           env.DB.prepare('INSERT OR IGNORE INTO purchases (session_id, payment_intent, user_id, credits, amount_cents) VALUES (?, ?, ?, ?, ?)')
             .bind(sessionId, String(session.payment_intent ?? sessionId), userId, credits, parseInt(session.amount_total, 10) || 0),
+          // Remember the buyer's Stripe customer so saved cards show up next time.
+          env.DB.prepare('UPDATE users SET stripe_customer_id = COALESCE(?, stripe_customer_id) WHERE id = ?').bind(customer, userId),
         ]);
       } catch (e) {
         const msg = String(e);

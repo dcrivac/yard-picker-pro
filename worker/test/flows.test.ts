@@ -28,7 +28,7 @@ class FakeStmt {
 class FakeD1 {
   db = new DatabaseSync(':memory:');
   constructor() {
-    for (const f of ['0001_init.sql', '0002_launch.sql']) this.db.exec(readFileSync(new URL(`../migrations/${f}`, import.meta.url), 'utf8'));
+    for (const f of ['0001_init.sql', '0002_launch.sql', '0003_stripe_customer.sql']) this.db.exec(readFileSync(new URL(`../migrations/${f}`, import.meta.url), 'utf8'));
   }
   prepare(sql: string) { return new FakeStmt(this.db, sql); }
   async batch(stmts: FakeStmt[]) {
@@ -62,7 +62,7 @@ function addUser(opts: { credits?: number; freeUsed?: number; verified?: boolean
     .run(`u${Math.random()}@example.test`, 'x', opts.credits ?? 0, opts.freeUsed ?? 0, month, opts.verified === false ? null : month);
   return Number(r.lastInsertRowid);
 }
-const user = (id: number) => d1.q<{ credits: number; free_credits_used: number; email_verified_at: string | null }>('SELECT * FROM users WHERE id = ?', id);
+const user = (id: number) => d1.q<{ credits: number; free_credits_used: number; email_verified_at: string | null; stripe_customer_id: string | null }>('SELECT * FROM users WHERE id = ?', id);
 
 async function webhook(event: unknown): Promise<Response> {
   const payload = JSON.stringify(event);
@@ -70,9 +70,9 @@ async function webhook(event: unknown): Promise<Response> {
   const sig = await hmacSha256Hex(SECRET, `${t}.${payload}`);
   return handleStripeWebhook(new Request('https://example.test/stripe-webhook.php', { method: 'POST', body: payload, headers: { 'Stripe-Signature': `t=${t},v1=${sig}` } }), env);
 }
-const completed = (userId: number, credits = 30) => ({
+const completed = (userId: number, credits = 30, customer: string | null = null) => ({
   type: 'checkout.session.completed',
-  data: { object: { id: 'cs_1', payment_intent: 'pi_1', payment_status: 'paid', amount_total: 500, metadata: { user_id: String(userId), credits: String(credits) } } },
+  data: { object: { id: 'cs_1', payment_intent: 'pi_1', payment_status: 'paid', amount_total: 500, customer, metadata: { user_id: String(userId), credits: String(credits) } } },
 });
 const refunded = (amountRefunded: number, full = false) => ({
   type: 'charge.refunded', data: { object: { id: 'ch_1', payment_intent: 'pi_1', amount: 500, amount_refunded: amountRefunded, refunded: full } },
@@ -94,6 +94,16 @@ describe('Stripe webhook', () => {
     expect((await webhook(completed(id))).status).toBe(200);
     expect(user(id).credits).toBe(30);
     expect(d1.q('SELECT payment_intent FROM purchases').payment_intent).toBe('pi_1');
+  });
+
+  it("saves the buyer's Stripe customer ID, and keeps it when a session has none", async () => {
+    const id = addUser();
+    await webhook(completed(id, 30, 'cus_123'));
+    expect(user(id).stripe_customer_id).toBe('cus_123');
+    d1.db.prepare('DELETE FROM purchases').run();
+    d1.db.prepare('DELETE FROM credit_events').run();
+    await webhook(completed(id, 30, null));
+    expect(user(id).stripe_customer_id).toBe('cus_123');
   });
 
   it('takes credits back on partial then full refunds, idempotently', async () => {
@@ -166,7 +176,34 @@ describe('checkout', () => {
       integration_identifier: 'custom_embedded_web_0001', client_reference_id: String(id),
       'line_items[0][price_data][unit_amount]': '500', 'metadata[user_id]': String(id), 'metadata[credits]': '30',
     });
-    for (const gone of ['success_url', 'cancel_url', 'payment_method_collection']) expect(p.has(gone)).toBe(false);
+    for (const gone of ['success_url', 'cancel_url', 'payment_method_collection', 'customer']) expect(p.has(gone)).toBe(false);
+    expect(p.get('customer_email')).toMatch(/@example\.test$/);
+  });
+
+  it('reuses the stored Stripe customer instead of creating a new one', async () => {
+    const stripeFetch = vi.fn(async () => new Response(JSON.stringify({ client_secret: 'sec' }), { status: 200 }));
+    vi.stubGlobal('fetch', stripeFetch);
+    const id = addUser();
+    d1.db.prepare("UPDATE users SET stripe_customer_id = 'cus_saved' WHERE id = ?").run(id);
+    expect((await checkout(id)).status).toBe(200);
+    const p = new URLSearchParams(String((stripeFetch.mock.calls[0] as unknown as [string, RequestInit])[1].body));
+    expect(p.get('customer')).toBe('cus_saved');
+    for (const gone of ['customer_creation', 'customer_email']) expect(p.has(gone)).toBe(false);
+  });
+
+  it('forgets a stored customer Stripe no longer knows and creates a fresh one', async () => {
+    const stripeFetch = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ error: { code: 'resource_missing', param: 'customer' } }), { status: 400 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ client_secret: 'sec' }), { status: 200 }));
+    vi.stubGlobal('fetch', stripeFetch);
+    const id = addUser();
+    d1.db.prepare("UPDATE users SET stripe_customer_id = 'cus_gone' WHERE id = ?").run(id);
+    expect((await checkout(id)).status).toBe(200);
+    expect(stripeFetch).toHaveBeenCalledTimes(2);
+    const retry = new URLSearchParams(String((stripeFetch.mock.calls[1] as unknown as [string, RequestInit])[1].body));
+    expect(retry.has('customer')).toBe(false);
+    expect(retry.get('customer_creation')).toBe('always');
+    expect(user(id).stripe_customer_id).toBeNull();
   });
 
   it('refuses GET, signed-out users, and missing keys without calling Stripe', async () => {

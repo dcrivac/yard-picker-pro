@@ -40,10 +40,11 @@ These came from Checkout Studio and are set on every Checkout Session.
 | success_url | `{APP_ORIGIN}/yp2.html?checkout=success` | removed | Belongs to the hosted page. Replaced by `return_url` with the same address. |
 | cancel_url | `{APP_ORIGIN}/yp2.html?checkout=cancelled` | removed | Not used by the embedded form. Cancelling now means closing the Buy credits window. |
 | return_url | (none) | `{APP_ORIGIN}/yp2.html?checkout=success` | Where the form sends the buyer after paying. |
-| customer_creation | (none) | `always` | Saving a card needs a Stripe Customer. See "Saved cards" below. |
+| customer | (none) | the buyer's stored Stripe Customer ID | Saved cards show up again. Sent only once the user has one. See "Saved cards" below. |
+| customer_creation | (none) | `always`, only when no Customer ID is stored yet | Saving a card needs a Stripe Customer. |
 | Stripe-Version header | (account default) | `2026-03-25.dahlia` | `ui_mode: form` needs Dahlia or later. |
 
-Kept as they were: `client_reference_id`, `customer_email`, `metadata[user_id]`, `metadata[credits]`, `line_items`.
+Kept as they were: `client_reference_id`, `metadata[user_id]`, `metadata[credits]`, `line_items`. `customer_email` is still sent on a user's first purchase, and dropped once `customer` is sent, because Stripe refuses the two together.
 
 ## Setup
 
@@ -80,7 +81,18 @@ Apple Pay and Google Pay show in the form only on registered domains. Add `yardp
 
 ## Saved cards
 
-`payment_method_save: enabled` lets a buyer tick "save my card". Stripe only saves a card onto a Customer, so each session now sets `customer_creation: always`, which makes a new Stripe Customer per purchase. The app does not store that Customer ID, so a saved card is **not** offered again on the next purchase. To make saved cards come back, store the Stripe Customer ID on the user (from `checkout.session.completed`) and pass it as `customer` on later sessions. If you don't want that, turn off saved payment methods in Checkout Studio and remove `payment_method_save` and `customer_creation`.
+`payment_method_save: enabled` lets a buyer tick "save my card". Stripe only saves a card onto a Customer, so:
+
+- First purchase: the session sets `customer_creation: always` and `customer_email`, and Stripe makes a Customer.
+- The `checkout.session.completed` webhook stores that Customer ID in the new `users.stripe_customer_id` column (migration `0003_stripe_customer.sql`).
+- Later purchases pass `customer`, so the cards the buyer saved are offered again.
+- If Stripe says the stored Customer no longer exists (deleted, or saved with test keys and now running on live ones), the Worker clears it and starts a new one, so checkout still works.
+
+Test and live mode have separate Customers. `yardpicker-dev` and `yardpicker` have separate databases, so they never mix.
+
+### Migration before the live deploy
+
+The new code reads `users.stripe_customer_id`, so migration 0003 must be on a database before that Worker's code goes out. `npm run deploy` and `npm run deploy:dev` apply it first. A Workers Builds deploy does not (its token has no D1 permission), so apply it by hand first: `npx wrangler d1 migrations apply yardpicker --remote`.
 
 ## How it works
 
@@ -88,9 +100,9 @@ Apple Pay and Google Pay show in the form only on registered domains. Add `yardp
 2. The page POSTs to `/checkout.php?pack=small|large`. The Worker creates a Checkout Session (`ui_mode: form`) and returns `{ client_secret, publishable_key }`.
 3. The page loads Stripe.js from `https://js.stripe.com/dahlia/stripe.js`, calls `initCheckoutFormSdk`, and mounts the form in `#checkout-form` inside the modal.
 4. On confirm, Stripe charges the card and sends the buyer to `yp2.html?checkout=success`, which refreshes the credit count.
-5. Stripe calls `/stripe-webhook.php` with `checkout.session.completed`, and the Worker adds the credits.
+5. Stripe calls `/stripe-webhook.php` with `checkout.session.completed`, and the Worker adds the credits and stores the buyer's Stripe Customer ID.
 
-No new files besides this one. `/checkout.php` now answers POST only (GET returns 405).
+New files: this one and `worker/migrations/0003_stripe_customer.sql`. `/checkout.php` now answers POST only (GET returns 405).
 
 The old PHP `checkout.php` in the repo root still uses the hosted page. It is not deployed on Workers and was left alone.
 
