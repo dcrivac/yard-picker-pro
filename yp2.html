@@ -59,6 +59,9 @@ textarea{height:100px;resize:none;font-size:12px}
 input[type=file]{display:none}
 img#prev{display:none;width:100%;max-height:180px;object-fit:contain;background:#111;margin-bottom:10px;border-radius:4px}
 #log{display:none;background:#1a1a1a;border-left:3px solid #ff6b00;padding:12px;font-size:11px;font-family:monospace;line-height:1.8;color:#aaa;white-space:pre-wrap;word-break:break-all;max-height:200px;overflow-y:auto;margin-bottom:10px;border-radius:0 4px 4px 0}
+.fmsg{display:none;font-size:12px;line-height:1.5;margin:-2px 0 10px}
+.fmsg.er{color:#ff6b6b}.fmsg.ok{color:#ccc}.fmsg.ld{color:#4499ff}
+.fmsg a{color:#ff6b00;font-weight:700;text-decoration:none;margin-left:4px}
 .st{display:none;padding:11px 13px;font-size:12px;line-height:1.5;margin-bottom:10px;border-radius:4px}
 .ok{background:#1a1000;border:1px solid #ff6b00;color:#ff6b00}
 .er{background:#1a0000;border:1px solid #cc0000;color:#ff4444}
@@ -170,6 +173,7 @@ img#prev{display:none;width:100%;max-height:180px;object-fit:contain;background:
     <input type="text" id="vinIn" placeholder="or type the 17-character VIN" maxlength="20" autocorrect="off" autocapitalize="characters" spellcheck="false" style="flex:1;margin-bottom:0;text-transform:uppercase;font-family:monospace">
     <button class="btn w" id="bVinAdd" style="width:auto;margin-bottom:0;padding:12px 16px">Add</button>
   </div>
+  <div class="fmsg" id="vinMsg" aria-live="polite"></div>
   <div style="font-size:10px;color:#555;letter-spacing:1px;margin:14px 0 6px">NO VIN? ENTER YEAR, MAKE, MODEL ↓</div>
   <div style="display:flex;gap:8px">
     <input type="number" id="ymmYear" placeholder="Year" min="1950" max="2030" inputmode="numeric" style="width:80px;flex:none">
@@ -179,6 +183,7 @@ img#prev{display:none;width:100%;max-height:180px;object-fit:contain;background:
   <datalist id="makeList"></datalist>
   <datalist id="modelList"></datalist>
   <button class="btn w" id="bYmmAdd">+  Add car</button>
+  <div class="fmsg" id="ymmMsg" aria-live="polite"></div>
 </div>
 
 <div class="section">
@@ -212,7 +217,7 @@ img#prev{display:none;width:100%;max-height:180px;object-fit:contain;background:
 <!-- LOG -->
 
 <div id="log"></div>
-<div class="st" id="st"></div>
+<div class="st" id="st" aria-live="polite"></div>
 
 <!-- STEP 2 -->
 
@@ -404,7 +409,16 @@ document.getElementById('ver').textContent='JS loaded OK';
 // ── HELPERS ───────────────────────────────────────────────────
 function L(t){var e=document.getElementById('log');e.style.display='block';e.textContent+=t+'\n';e.scrollTop=e.scrollHeight;}
 function clrLog(){var e=document.getElementById('log');e.textContent='';e.style.display='none';}
-function S(type,msg){var e=document.getElementById('st');e.className='st '+(type||'');e.textContent=msg;e.style.display=msg?'block':'none';}
+function S(type,msg){var e=document.getElementById('st');e.className='st '+(type||'');e.textContent=msg;e.style.display=msg?'block':'none';if(msg&&type==='er')e.scrollIntoView({block:'nearest',behavior:'smooth'});}
+// Step 1 messages show under the control that caused them, so they stay on screen on a phone.
+function FM(id,type,msg,focusId){
+  var e=document.getElementById(id);
+  e.className='fmsg '+(type||'');e.textContent=msg||'';e.style.display=msg?'block':'none';
+  if(!msg)return;
+  S('','');
+  if(focusId)document.getElementById(focusId).focus({preventScroll:true});
+  e.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
 
 function gotVehicles(v){
   vehicles=v; results=[];
@@ -423,27 +437,32 @@ var filtered = [];
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 
 // Add one car to the list without clearing earlier results.
-function addVehicle(v){
-  if(v.vin&&vehicles.some(function(x){return x.vin===v.vin;})){S('er','That car is already on your list.');return;}
+function addVehicle(v,msgId){
+  msgId=msgId||'vinMsg';
+  if(v.vin&&vehicles.some(function(x){return x.vin===v.vin;})){FM(msgId,'er','That car is already on your list.','vinIn');return;}
   vehicles.push(v);
   document.getElementById('step2').style.display='block';
   filterVlist();
-  S('ok','Added '+v.year+' '+v.make+' '+v.model+'. '+vehicles.length+' car'+(vehicles.length>1?'s':'')+' on your list.');
+  FM('vinMsg','','');FM('ymmMsg','','');
+  FM(msgId,'ok','Added '+v.year+' '+v.make+' '+v.model+'. '+vehicles.length+' car'+(vehicles.length>1?'s':'')+' on your list.');
+  var a=document.createElement('a');a.href='#step2';a.textContent='Review list ↓';
+  a.onclick=function(){document.getElementById('step2').scrollIntoView({behavior:'smooth'});return false;};
+  document.getElementById(msgId).appendChild(a);
   if(window.umami)umami.track('car_added',{via:v.vin?'vin':'manual'});
 }
 
 // ── VIN ───────────────────────────────────────────────────────
 function decodeVin(vin){
   var btn=document.getElementById('bVinAdd'); btn.disabled=true;
-  S('ld','Looking up VIN...');
+  FM('vinMsg','ld','Looking up VIN...');
   var x=new XMLHttpRequest();
   x.open('GET','/vin.php?vin='+encodeURIComponent(vin),true);
   x.timeout=20000;
-  x.ontimeout=x.onerror=function(){btn.disabled=false;S('er','VIN lookup failed. Check your connection.');};
+  x.ontimeout=x.onerror=function(){btn.disabled=false;FM('vinMsg','er','VIN lookup failed. Check your connection.','vinIn');};
   x.onload=function(){
     btn.disabled=false;
-    var d;try{d=JSON.parse(x.responseText);}catch(e){S('er','Bad response from server.');return;}
-    if(d.error||!d.vehicle){S('er',d.error||'VIN lookup failed.');return;}
+    var d;try{d=JSON.parse(x.responseText);}catch(e){FM('vinMsg','er','Bad response from server.','vinIn');return;}
+    if(d.error||!d.vehicle){FM('vinMsg','er',d.error||'VIN lookup failed.','vinIn');return;}
     document.getElementById('vinIn').value='';
     addVehicle(d.vehicle);
   };
@@ -451,9 +470,10 @@ function decodeVin(vin){
 }
 document.getElementById('bVinAdd').onclick=function(){
   var vin=document.getElementById('vinIn').value.toUpperCase().replace(/[\s\-]+/g,'');
-  if(!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)){S('er','A VIN is 17 letters and numbers (no I, O or Q).');return;}
+  if(!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)){FM('vinMsg','er','A VIN is 17 letters and numbers (no I, O or Q).','vinIn');return;}
   decodeVin(vin);
 };
+document.getElementById('vinIn').onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();document.getElementById('bVinAdd').click();}};
 
 // Photo of the VIN plate -> Claude reads it -> user sees it in the box -> decode.
 // The check digit catches most misreads, so a bad read fails loudly.
@@ -465,12 +485,12 @@ document.getElementById('fv').onchange=function(e){
   var file=e.target.files[0]; this.value='';
   if(!file)return;
   var btn=document.getElementById('bVinCam'); btn.disabled=true;
-  S('ld','Reading VIN from photo...');
+  FM('vinMsg','ld','Reading VIN from photo...');
   var r=new FileReader();
-  r.onerror=function(){btn.disabled=false;S('er','Could not read photo.');};
+  r.onerror=function(){btn.disabled=false;FM('vinMsg','er','Could not read photo.');};
   r.onload=function(ev){
     var img=new Image();
-    img.onerror=function(){btn.disabled=false;S('er','Could not load photo.');};
+    img.onerror=function(){btn.disabled=false;FM('vinMsg','er','Could not load photo.');};
     img.onload=function(){
       var c=document.createElement('canvas');
       var k=Math.min(1600/Math.max(img.width,img.height),1);
@@ -478,10 +498,10 @@ document.getElementById('fv').onchange=function(e){
       c.getContext('2d').drawImage(img,0,0,c.width,c.height);
       api({mode:'vin_ocr',image:c.toDataURL('image/jpeg',0.85).split(',')[1]},function(err,txt){
         btn.disabled=false;
-        if(err){S('er',err);return;}
+        if(err){FM('vinMsg','er',err);return;}
         var vin=null;
         try{var s=txt.indexOf('{'),t=txt.lastIndexOf('}');vin=JSON.parse(txt.slice(s,t+1)).vin;}catch(x){}
-        if(!vin){S('er','Couldn’t read a VIN. Get closer, avoid glare, or type it in.');return;}
+        if(!vin){FM('vinMsg','er','Couldn’t read a VIN. Get closer, avoid glare, or type it in.','vinIn');return;}
         document.getElementById('vinIn').value=vin;
         decodeVin(vin);
       });
@@ -517,13 +537,14 @@ document.getElementById('bYmmAdd').onclick=function(){
   var mk=document.getElementById('ymmMake').value.trim().toUpperCase();
   var md=document.getElementById('ymmModel').value.trim().toUpperCase();
   var maxY=new Date().getFullYear()+1;
-  if(!/^\d{4}$/.test(y)||+y<1950||+y>maxY){S('er','Enter a 4-digit year.');return;}
-  if(!mk||!md){S('er','Enter the make and model.');return;}
+  if(!/^\d{4}$/.test(y)||+y<1950||+y>maxY){FM('ymmMsg','er','Enter a 4-digit year.','ymmYear');return;}
+  if(!mk||!md){FM('ymmMsg','er','Enter the make and model.',mk?'ymmModel':'ymmMake');return;}
   var ok=/^[A-Z0-9 .,\/()&+\-]{1,40}$/;
-  if(!ok.test(mk)||!ok.test(md)){S('er','Use letters and numbers only for make and model.');return;}
+  if(!ok.test(mk)||!ok.test(md)){FM('ymmMsg','er','Use letters and numbers only for make and model.',ok.test(mk)?'ymmModel':'ymmMake');return;}
   document.getElementById('ymmModel').value='';
-  addVehicle({year:y,make:mk,model:md});
+  addVehicle({year:y,make:mk,model:md},'ymmMsg');
 };
+document.getElementById('ymmModel').onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();document.getElementById('bYmmAdd').click();}};
 
 function renderVlist(){
   filterVlist();
