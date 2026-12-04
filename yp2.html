@@ -51,7 +51,7 @@ input[type=text],input[type=url],textarea{display:block;width:100%;background:#f
 input[type=number]{display:inline-block;width:80px;background:#f8f8f8;border:none;border-bottom:2px solid #ff6b00;color:#0f0f0f;padding:10px;font-size:14px;text-align:center;font-family:monospace;outline:none;-webkit-appearance:none;border-radius:0}
 textarea{height:100px;resize:none;font-size:12px}
 .btn{display:block;width:100%;padding:17px 20px;font-size:14px;font-weight:700;cursor:pointer;border:none;margin-bottom:10px;letter-spacing:.5px;border-radius:6px;transition:all .15s;text-align:center}
-.g{background:#ff6b00;color:#ffffff;box-shadow:0 4px 20px rgba(255,107,0,.3)}
+.g{background:#ff6b00;color:#0f0f0f;box-shadow:0 4px 20px rgba(255,107,0,.3)}
 .g:active{transform:scale(.98);box-shadow:0 2px 10px rgba(255,107,0,.15)}
 .w{background:#222222;color:#aaa;border:2px solid #333333}
 .w:active{transform:scale(.98)}
@@ -1047,17 +1047,17 @@ function draftEbay(item) {
     '<div style="font-size:10px;color:#b04600;letter-spacing:2px;margin-bottom:4px">TITLE (copy this)</div>',
     '<div style="display:flex;gap:8px;margin-bottom:16px">',
     '<input id="draft-title" value="' + title.replace(/"/g,'&quot;') + '" style="flex:1;background:#f8f8f8;border:1px solid #ddd;border-radius:4px;padding:10px;font-size:13px;color:#0f0f0f">',
-    '<button onclick="copyDraft(\'draft-title\')" style="background:#ff6b00;color:#fff;border:none;border-radius:4px;padding:10px 14px;font-size:11px;font-weight:700;cursor:pointer">COPY</button>',
+    '<button onclick="copyDraft(\'draft-title\')" style="background:#ff6b00;color:#0f0f0f;border:none;border-radius:4px;padding:10px 14px;font-size:11px;font-weight:700;cursor:pointer">COPY</button>',
     '</div>',
     '<div style="font-size:10px;color:#b04600;letter-spacing:2px;margin-bottom:4px">SUGGESTED PRICE</div>',
     '<div style="display:flex;gap:8px;margin-bottom:16px">',
     '<input id="draft-price" value="' + suggestedPrice + '" style="flex:1;background:#f8f8f8;border:1px solid #ddd;border-radius:4px;padding:10px;font-size:13px;color:#0f0f0f">',
-    '<button onclick="copyDraft(\'draft-price\')" style="background:#ff6b00;color:#fff;border:none;border-radius:4px;padding:10px 14px;font-size:11px;font-weight:700;cursor:pointer">COPY</button>',
+    '<button onclick="copyDraft(\'draft-price\')" style="background:#ff6b00;color:#0f0f0f;border:none;border-radius:4px;padding:10px 14px;font-size:11px;font-weight:700;cursor:pointer">COPY</button>',
     '</div>',
     '<div style="font-size:10px;color:#b04600;letter-spacing:2px;margin-bottom:4px">DESCRIPTION (copy this)</div>',
     '<div style="display:flex;gap:8px;margin-bottom:16px">',
     '<textarea id="draft-desc" rows="10" style="flex:1;background:#f8f8f8;border:1px solid #ddd;border-radius:4px;padding:10px;font-size:12px;color:#0f0f0f;resize:none">' + desc + '</textarea>',
-    '<button onclick="copyDraft(\'draft-desc\')" style="background:#ff6b00;color:#fff;border:none;border-radius:4px;padding:10px 14px;font-size:11px;font-weight:700;cursor:pointer;align-self:flex-start">COPY</button>',
+    '<button onclick="copyDraft(\'draft-desc\')" style="background:#ff6b00;color:#0f0f0f;border:none;border-radius:4px;padding:10px 14px;font-size:11px;font-weight:700;cursor:pointer;align-self:flex-start">COPY</button>',
     '</div>',
     '<div style="font-size:10px;color:#999;margin-bottom:16px">Category: Auto Parts · Condition: Used · Item Location: Your ZIP</div>',
     '<a href="https://www.ebay.com/sell" target="_blank" style="display:block;background:#0066cc;color:#fff;text-align:center;padding:14px;border-radius:4px;font-size:13px;font-weight:700;text-decoration:none">OPEN EBAY TO LIST →</a>',
