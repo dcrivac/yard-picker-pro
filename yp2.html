@@ -877,7 +877,7 @@ function renderResults(rate){
     h+='<div style="font-size:10px;color:#8a8a8a;letter-spacing:2px;margin:14px 0 8px">NOT WORTH PULLING</div>';
     skip.forEach(function(c){h+='<div style="font-size:12px;color:#aaa;padding:3px 0">'+c.year+' '+c.make+' '+c.model+'</div>';});
   }
-  h+='<div style="font-size:10px;color:#f0f0f0;margin-top:14px;line-height:1.8">eBay prices AI-estimated. PYP cost = Total Price (base + core deposit + 90-day guarantee). eBay fees 13.25%. Shipping from live eBay listings when available, else $25 estimate. Always verify before pulling.'+(EPN_CAMPID?' As an eBay Partner, we may be compensated if you make a purchase through eBay links.':'')+'</div>';
+  h+='<div style="font-size:10px;color:#f0f0f0;margin-top:14px;line-height:1.8">eBay prices from current eBay listings when marked live, otherwise AI-estimated. PYP cost = Total Price (base + core deposit + 90-day guarantee). eBay fees 13.25%. Shipping from live eBay listings when available, else $25 estimate. Always verify before pulling.'+(EPN_CAMPID?' As an eBay Partner, we may be compensated if you make a purchase through eBay links.':'')+'</div>';
   el.innerHTML=h;
 }
 
