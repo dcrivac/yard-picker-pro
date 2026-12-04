@@ -3,6 +3,7 @@
 <html lang="en" style="background:#ffffff">
 <head>
 <meta charset="UTF-8">
+<script>document.documentElement.className+=' js';</script>
 <meta name="color-scheme" content="light">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Yard Picker Pro — Find the Gold in the Junkyard</title>
@@ -196,8 +197,12 @@ border-top: 1px solid #1a1a1a;
 
 /* REVEAL */
 @keyframes fadeUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
-.reveal { opacity:0; transform:translateY(24px); transition: opacity .6s ease, transform .6s ease; }
-.reveal.visible { opacity:1; transform:translateY(0); }
+/* Sections only start hidden when the script that reveals them is running. */
+.js .reveal { opacity:0; transform:translateY(24px); transition: opacity .6s ease, transform .6s ease; }
+.js .reveal.visible { opacity:1; transform:translateY(0); }
+@media (prefers-reduced-motion: reduce) {
+  .js .reveal { opacity:1; transform:none; transition:none; }
+}
 
 /* MOBILE */
 @media (max-width:600px) {
@@ -340,10 +345,14 @@ footer { padding: 24px 20px; }
 </footer>
 
 <script>
-var obs = new IntersectionObserver(function(entries){
-  entries.forEach(function(e){ if(e.isIntersecting) e.target.classList.add('visible'); });
-}, {threshold:0.1});
-document.querySelectorAll('.reveal').forEach(function(el){ obs.observe(el); });
+if ('IntersectionObserver' in window) {
+  var obs = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){ if(e.isIntersecting) e.target.classList.add('visible'); });
+  }, {threshold:0.1});
+  document.querySelectorAll('.reveal').forEach(function(el){ obs.observe(el); });
+} else {
+  document.querySelectorAll('.reveal').forEach(function(el){ el.classList.add('visible'); });
+}
 </script>
 
 </body>
