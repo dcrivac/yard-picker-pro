@@ -615,7 +615,7 @@ function api(body,cb){
   x.onerror=function(){cb('Network error. Check connection.');};
   x.onload=function(){
     if(x.status===401){openAuth('login');S('er','Sign in to run an analysis.');cb('Sign in to run an analysis.');return;}
-    if(x.status===402){authUser&&(authUser.credits=0);renderAuth();cb('You’re out of credits. Buy more to keep analyzing.');return;}
+    if(x.status===402){authUser&&(authUser.credits=0);renderAuth();openBuy('out_of_credits');cb('You’re out of credits. Buy more to keep analyzing.');return;}
     if(x.status===403&&x.responseText.indexOf('verify_email')>-1){cb('Confirm your email to unlock your free analyses. Check your inbox.');return;}
     if(x.status===503){cb('Analyses are paused for today because of high demand. Please try again later.');return;}
     if(x.status!==200){cb('HTTP '+x.status+': '+x.responseText.slice(0,150));return;}
@@ -731,7 +731,7 @@ function runAnalyze(){
   // fetching stays free/anonymous.
   if(!authUser){openAuth('register');S('er','Create a free account or sign in to run an analysis. 5 free per month.');return;}
   if(authUser.credits<=0&&authUser.verified===false){S('er','Confirm your email to unlock 5 free analyses a month. Check your inbox.');return;}
-  if(authUser.credits<=0){openAuth('login');S('er','You’re out of credits this month.');return;}
+  if(authUser.credits<=0){openBuy('out_of_credits');S('er','You’re out of credits this month. Buy more to keep analyzing.');return;}
   // Use selected vehicles if any, otherwise use filtered list
   var sel = filtered.filter(function(v){ return v._sel; });
   var pool = sel.length > 0 ? sel : filtered;
@@ -1192,7 +1192,8 @@ authGet('authVerify').onclick=function(e){
   x.onerror=function(){S('er','Network error.');};
   x.send(JSON.stringify({action:'resend_verification'}));
 };
-authGet('authBuy').onclick=function(e){e.preventDefault();if(window.umami)umami.track('buy_credits_opened');authGet('buyModal').style.display='flex';};
+function openBuy(from){if(window.umami)umami.track('buy_credits_opened',from?{from:from}:undefined);authGet('buyModal').style.display='flex';}
+authGet('authBuy').onclick=function(e){e.preventDefault();openBuy();};
 authGet('buyClose').onclick=function(e){e.preventDefault();authGet('buyModal').style.display='none';resetCheckout();};
 
 // Embedded Stripe checkout: the Worker creates the Checkout Session, Stripe's
