@@ -11,6 +11,7 @@ const out = join(here, '..', 'public');
 const FILES = [
   'index.html', 'yp2.html', 'privacy.html', 'terms.html', 'sitemap.xml', 'robots.txt',
   'favicon.ico', 'icon.svg', 'apple-touch-icon.png', 'manifest.webmanifest',
+  'og-image.png', // link-preview image named in each page's og:image tag
 ];
 // Home-screen icons named in manifest.webmanifest.
 const DIRS = ['icons'];
