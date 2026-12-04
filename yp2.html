@@ -38,7 +38,7 @@
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#111111;color:#f0f0f0;font-family:-apple-system,sans-serif;padding:16px;max-width:480px;margin:0 auto;padding-bottom:80px}
 .scroll-btns{position:fixed;bottom:16px;right:16px;display:flex;flex-direction:column;gap:8px;z-index:999}
-.scroll-btns button{background:#f0f0f0;border:1px solid #2a2a2a;color:#888;width:44px;height:44px;border-radius:50%;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.scroll-btns button{background:#f0f0f0;border:1px solid #2a2a2a;color:#555;width:44px;height:44px;border-radius:50%;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.5)}
 h1{font-family:'Syne',-apple-system,sans-serif;color:#fff;font-size:22px;font-weight:800;margin-bottom:2px}
 h1 span{color:#ff6b00}
 .sub{color:#ff6b00;font-size:11px;margin-bottom:20px;font-weight:600;letter-spacing:1px;display:none}
@@ -47,7 +47,7 @@ h1 span{color:#ff6b00}
 .callout{background:#1a1000;border-left:3px solid #ff6b00;padding:12px;font-size:12px;color:#888;line-height:1.7;margin-bottom:10px;border-radius:0 4px 4px 0}
 .callout a{color:#ff6b00;text-decoration:none}
 .callout strong{color:#aaa}
-input[type=text],input[type=url],textarea{display:block;width:100%;background:#f8f8f8;border:none;border-bottom:2px solid #ff6b00;color:#0f0f0f;padding:12px;font-size:14px;font-family:monospace;outline:none;margin-bottom:10px;-webkit-appearance:none;border-radius:0}
+input[type=text],input[type=url],input[type=email],input[type=password],textarea{display:block;width:100%;background:#f8f8f8;border:none;border-bottom:2px solid #ff6b00;color:#0f0f0f;padding:12px;font-size:14px;font-family:monospace;outline:none;margin-bottom:10px;-webkit-appearance:none;border-radius:0}
 input[type=number]{display:inline-block;width:80px;background:#f8f8f8;border:none;border-bottom:2px solid #ff6b00;color:#0f0f0f;padding:10px;font-size:14px;text-align:center;font-family:monospace;outline:none;-webkit-appearance:none;border-radius:0}
 textarea{height:100px;resize:none;font-size:12px}
 .btn{display:block;width:100%;padding:17px 20px;font-size:14px;font-weight:700;cursor:pointer;border:none;margin-bottom:10px;letter-spacing:.5px;border-radius:6px;transition:all .15s;text-align:center}
@@ -59,28 +59,32 @@ textarea{height:100px;resize:none;font-size:12px}
 input[type=file]{display:none}
 img#prev{display:none;width:100%;max-height:180px;object-fit:contain;background:#111;margin-bottom:10px;border-radius:4px}
 #log{display:none;background:#1a1a1a;border-left:3px solid #ff6b00;padding:12px;font-size:11px;font-family:monospace;line-height:1.8;color:#aaa;white-space:pre-wrap;word-break:break-all;max-height:200px;overflow-y:auto;margin-bottom:10px;border-radius:0 4px 4px 0}
+.fmsg{display:none;font-size:12px;line-height:1.5;margin:-2px 0 10px}
+.fmsg.er{color:#ff6b6b}.fmsg.ok{color:#ccc}.fmsg.ld{color:#4499ff}
+.fmsg a{color:#ff6b00;font-weight:700;text-decoration:none;margin-left:4px}
+.flabel{display:block;font-size:11px;color:#aaa;margin-bottom:4px}
 .st{display:none;padding:11px 13px;font-size:12px;line-height:1.5;margin-bottom:10px;border-radius:4px}
 .ok{background:#1a1000;border:1px solid #ff6b00;color:#ff6b00}
 .er{background:#1a0000;border:1px solid #cc0000;color:#ff4444}
 .ld{background:#001020;border:1px solid #0066cc;color:#4499ff}
 .vitem{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#ffffff;border:1px solid #f0f0f0;border-radius:6px;margin-bottom:6px}
 .vn{font-size:13px;font-weight:600;color:#0f0f0f}
-.vm{font-size:11px;color:#888;margin-top:1px}
+.vm{font-size:11px;color:#666;margin-top:1px}
 .ccard{background:#1a1a1a;border-left:3px solid #ff6b00;border-radius:0 6px 6px 0;margin-bottom:10px;overflow:hidden}
 .ch{display:flex;justify-content:space-between;align-items:center;padding:13px;cursor:pointer}
 .cn{font-size:15px;font-weight:700;color:#ff6b00}
-.cm{font-size:11px;color:#555;margin-top:2px}
+.cm{font-size:11px;color:#8a8a8a;margin-top:2px}
 .cp{font-size:20px;font-weight:800;color:#ff6b00}
 .parts{display:none;padding:0 13px 13px}
 .parts.open{display:block}
 .prow{background:#1a1a1a;border:1px solid #2a2a2a;border-radius:4px;padding:10px;margin-bottom:6px}
 .pn{font-size:13px;font-weight:700;margin-bottom:4px}
-.pr{font-size:10px;color:#444;margin-bottom:8px;font-style:italic}
+.pr{font-size:10px;color:#8a8a8a;margin-bottom:8px;font-style:italic}
 .pb{font-size:11px;line-height:2}
 .pb div{display:flex;justify-content:space-between}
-.pb .k{color:#777}
+.pb .k{color:#8a8a8a}
 .pb .v{font-weight:600}
-.pb .vp{color:#ccc}.pb .vm2{color:#cc3300}.pb .vtot{font-size:13px;font-weight:800}
+.pb .vp{color:#ccc}.pb .vm2{color:#ef5350}.pb .vtot{font-size:13px;font-weight:800}
 .eb{display:block;font-size:11px;color:#00aaff;text-decoration:none;margin-top:8px}
 .div{display:flex;align-items:center;gap:10px;margin:14px 0}
 .trk-dash{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px}
@@ -90,13 +94,13 @@ img#prev{display:none;width:100%;max-height:180px;object-fit:contain;background:
 .trk-item{background:#1a1a1a;border:1px solid #333;border-radius:6px;margin-bottom:8px;overflow:hidden}
 .trk-head{display:flex;align-items:center;gap:10px;padding:10px 12px}
 .trk-name{flex:1;font-size:12px;font-weight:700;color:#f0f0f0}
-.trk-car{font-size:10px;color:#555;margin-top:2px}
-.trk-cost{font-size:11px;color:#cc3300;font-weight:600}
+.trk-car{font-size:10px;color:#8a8a8a;margin-top:2px}
+.trk-cost{font-size:11px;color:#ef5350;font-weight:600}
 .trk-actions{display:flex;border-top:1px solid #333}
 .trk-btn{flex:1;padding:9px;font-size:11px;font-weight:700;background:none;border:none;cursor:pointer;letter-spacing:.5px}
-.trk-btn.list{color:#ff6b00}.trk-btn.sold{color:#ff6b00}.trk-btn.del{color:#555}
+.trk-btn.list{color:#ff6b00}.trk-btn.sold{color:#ff6b00}.trk-btn.del{color:#8a8a8a}
 .tab-bar{display:flex;border-bottom:1px solid #333;margin-bottom:14px}
-.tab{flex:1;padding:10px;text-align:center;font-size:11px;font-weight:700;letter-spacing:1px;color:#666;cursor:pointer;border-bottom:2px solid transparent}
+.tab{flex:1;padding:10px;text-align:center;font-size:11px;font-weight:700;letter-spacing:1px;color:#8a8a8a;cursor:pointer;border-bottom:2px solid transparent}
 .tab.on{color:#ff6b00;border-bottom-color:#ff6b00}
 .div div{flex:1;height:1px;background:#e0e0e0}
 .div span{font-size:10px;color:#bbb;font-weight:700}
@@ -112,7 +116,7 @@ img#prev{display:none;width:100%;max-height:180px;object-fit:contain;background:
 <div id="authbar" style="display:flex;justify-content:flex-end;align-items:center;gap:10px;font-size:12px;margin-bottom:14px;min-height:20px">
   <span id="authWho" style="color:#888"></span>
   <a id="authVerify" href="#" style="color:#ff6b00;text-decoration:none;font-weight:700;display:none">Resend confirmation email</a>
-  <a id="authBuy" href="#" onclick="return false" style="color:#2e7d32;text-decoration:none;font-weight:700;display:none">+ Buy credits</a>
+  <a id="authBuy" href="#" onclick="return false" style="color:#4caf50;text-decoration:none;font-weight:700;display:none">+ Buy credits</a>
   <a id="authLink" href="#" style="color:#ff6b00;text-decoration:none;font-weight:700;display:none">Sign in</a>
   <a id="authOut" href="#" style="color:#888;text-decoration:none;display:none">Sign out</a>
 </div>
@@ -135,7 +139,7 @@ img#prev{display:none;width:100%;max-height:180px;object-fit:contain;background:
     <div id="buyMsg" style="display:none;font-size:12px;color:#888;margin-bottom:10px"></div>
     <!-- Stripe's embedded checkout form mounts here. -->
     <div id="checkout-form" style="display:none;background:#fff;border-radius:6px;padding:12px;margin-bottom:10px"></div>
-    <div style="text-align:center;margin-top:6px"><a id="buyClose" href="#" style="color:#555;font-size:11px;text-decoration:none">Cancel</a></div>
+    <div style="text-align:center;margin-top:6px"><a id="buyClose" href="#" style="color:#8a8a8a;font-size:11px;text-decoration:none">Cancel</a></div>
   </div>
 </div>
 
@@ -143,17 +147,19 @@ img#prev{display:none;width:100%;max-height:180px;object-fit:contain;background:
 <div id="authModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1000;align-items:center;justify-content:center;padding:20px">
   <div style="background:#1a1a1a;border:1px solid #2a2a2a;border-radius:8px;max-width:340px;width:100%;padding:22px">
     <div id="authTitle" style="font-size:16px;font-weight:800;color:#fff;margin-bottom:4px">Sign in</div>
-    <div style="font-size:11px;color:#888;margin-bottom:14px">Save your work and get free monthly analyses.</div>
-    <input id="authEmail" type="email" placeholder="you@email.com" autocomplete="email" style="width:100%;margin-bottom:8px">
-    <input id="authPass" type="password" placeholder="password (8+ chars)" autocomplete="current-password" style="width:100%;margin-bottom:8px">
+    <div id="authSub" style="font-size:12px;color:#aaa;margin-bottom:14px">Save your work and get free monthly analyses.</div>
+    <div id="authEmailRow"><label class="flabel" for="authEmail">Email</label>
+    <input id="authEmail" type="email" placeholder="you@email.com" autocomplete="email"></div>
+    <div id="authPassRow"><label class="flabel" for="authPass" id="authPassLbl">Password</label>
+    <input id="authPass" type="password" placeholder="8+ characters" autocomplete="current-password"></div>
     <div id="authForgotRow" style="text-align:right;margin:-4px 0 8px"><a id="authForgot" href="#" style="color:#888;font-size:10px;text-decoration:none">Forgot password?</a></div>
-    <div id="authErr" style="color:#c62828;font-size:11px;min-height:14px;margin-bottom:8px"></div>
+    <div id="authErr" style="color:#ef5350;font-size:11px;min-height:14px;margin-bottom:8px"></div>
     <button id="authSubmit" class="btn g" style="width:100%;font-size:14px;padding:14px;margin-bottom:10px">Sign in</button>
     <div id="authToggleRow" style="text-align:center;font-size:11px;color:#888">
       <span id="authToggleTxt">New here?</span>
       <a id="authToggle" href="#" style="color:#ff6b00;text-decoration:none;font-weight:700">Create an account</a>
     </div>
-    <div style="text-align:center;margin-top:10px"><a id="authClose" href="#" style="color:#555;font-size:11px;text-decoration:none">Cancel</a></div>
+    <div style="text-align:center;margin-top:10px"><a id="authClose" href="#" style="color:#8a8a8a;font-size:11px;text-decoration:none">Cancel</a></div>
   </div>
 </div>
 
@@ -167,36 +173,38 @@ img#prev{display:none;width:100%;max-height:180px;object-fit:contain;background:
   <button class="btn g" id="bVinCam" style="font-size:16px;padding:20px;letter-spacing:1px">📷  SCAN VIN</button>
   <input type="file" id="fv" accept="image/*" capture="environment" style="display:none">
   <div style="display:flex;gap:8px;margin-bottom:10px">
-    <input type="text" id="vinIn" placeholder="or type the 17-character VIN" maxlength="20" autocorrect="off" autocapitalize="characters" spellcheck="false" style="flex:1;margin-bottom:0;text-transform:uppercase;font-family:monospace">
+    <input type="text" id="vinIn" aria-label="VIN" placeholder="or type the 17-character VIN" maxlength="20" autocorrect="off" autocapitalize="characters" spellcheck="false" style="flex:1;margin-bottom:0;text-transform:uppercase;font-family:monospace">
     <button class="btn w" id="bVinAdd" style="width:auto;margin-bottom:0;padding:12px 16px">Add</button>
   </div>
-  <div style="font-size:10px;color:#555;letter-spacing:1px;margin:14px 0 6px">NO VIN? ENTER YEAR, MAKE, MODEL ↓</div>
+  <div class="fmsg" id="vinMsg" aria-live="polite"></div>
+  <div style="font-size:10px;color:#8a8a8a;letter-spacing:1px;margin:14px 0 6px">NO VIN? ENTER YEAR, MAKE, MODEL ↓</div>
   <div style="display:flex;gap:8px">
-    <input type="number" id="ymmYear" placeholder="Year" min="1950" max="2030" inputmode="numeric" style="width:80px;flex:none">
-    <input type="text" id="ymmMake" list="makeList" placeholder="Make" autocorrect="off" autocapitalize="characters" spellcheck="false" style="flex:1">
+    <input type="number" id="ymmYear" aria-label="Year" placeholder="Year" min="1950" max="2030" inputmode="numeric" style="width:80px;flex:none;padding:12px;margin-bottom:10px">
+    <input type="text" id="ymmMake" list="makeList" aria-label="Make" placeholder="Make" autocorrect="off" autocapitalize="characters" spellcheck="false" style="flex:1">
   </div>
-  <input type="text" id="ymmModel" list="modelList" placeholder="Model" autocorrect="off" autocapitalize="characters" spellcheck="false">
+  <input type="text" id="ymmModel" list="modelList" aria-label="Model" placeholder="Model" autocorrect="off" autocapitalize="characters" spellcheck="false">
   <datalist id="makeList"></datalist>
   <datalist id="modelList"></datalist>
   <button class="btn w" id="bYmmAdd">+  Add car</button>
+  <div class="fmsg" id="ymmMsg" aria-live="polite"></div>
 </div>
 
 <div class="section">
   <div class="label">OR IMPORT A PICK YOUR PART INVENTORY</div>
 
   <div class="callout">
-    Open <a href="https://www.pyp.com" target="_blank">pyp.com</a> → your yard → <strong>View Inventory</strong> → copy the URL from Safari's address bar → paste below.
+    Open <a href="https://www.pyp.com" target="_blank">pyp.com</a> → your yard → <strong>View Inventory</strong> → copy the URL from your browser's address bar → paste below.
   </div>
-  <div style="font-size:10px;color:#555;letter-spacing:1px;margin-bottom:6px">PASTE YOUR YARD URL HERE ↓</div>
-  <input type="url" id="pypUrl" placeholder="https://www.pyp.com/inventory/your-yard-1234/" autocorrect="off" autocapitalize="none" spellcheck="false">
+  <div style="font-size:10px;color:#8a8a8a;letter-spacing:1px;margin-bottom:6px">PASTE YOUR YARD URL HERE ↓</div>
+  <input type="url" id="pypUrl" aria-label="Pick Your Part inventory URL" placeholder="https://www.pyp.com/inventory/your-yard-1234/" autocorrect="off" autocapitalize="none" spellcheck="false">
   <button class="btn g" id="bFetch" style="font-size:16px;padding:20px;letter-spacing:1px">⬇  GET YARD INVENTORY</button>
 
 
 
   <div style="margin-top:6px">
-    <button class="btn w" id="bShowScreenshot" onclick="toggleScreenshot()" style="font-size:11px;padding:10px;color:#999;border-color:#e0e0e0;background:#f8f8f8">▼  Screenshot option (not recommended)</button>
+    <button class="btn w" id="bShowScreenshot" onclick="toggleScreenshot()" style="font-size:11px;padding:10px;color:#666;border-color:#e0e0e0;background:#f8f8f8">▼  Screenshot option (not recommended)</button>
     <div id="screenshotSection" style="display:none;margin-top:8px">
-      <div class="callout" style="border-left-color:#555;background:#080808;color:#444;font-size:11px">
+      <div class="callout" style="border-left-color:#555;background:#080808;color:#8a8a8a;font-size:11px">
         ⚠ Screenshots are less reliable — text must be large and readable. Use URL method when possible.
       </div>
       <button class="btn w" id="bPhoto">📁  Import Screenshot from Photos</button>
@@ -212,23 +220,23 @@ img#prev{display:none;width:100%;max-height:180px;object-fit:contain;background:
 <!-- LOG -->
 
 <div id="log"></div>
-<div class="st" id="st"></div>
+<div class="st" id="st" aria-live="polite"></div>
 
 <!-- STEP 2 -->
 
 <div class="section" id="step2" style="display:none">
   <div class="label">STEP 2 OF 3 — REVIEW VEHICLES &amp; ANALYZE</div>
   <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
-    <input type="text" id="search" placeholder="Search: BMW, 2007 Toyota, Silverado..." autocorrect="off" autocapitalize="none" spellcheck="false" style="flex:1;margin-bottom:0" oninput="filterVlist()">
+    <input type="text" id="search" aria-label="Search vehicles" placeholder="Search: BMW, 2007 Toyota, Silverado..." autocorrect="off" autocapitalize="none" spellcheck="false" style="flex:1;margin-bottom:0" oninput="filterVlist()">
     <button onclick="clearSearch()" style="background:#f0f0f0;border:1px solid #2a2a2a;color:#555;padding:12px 14px;border-radius:4px;font-size:12px;cursor:pointer;white-space:nowrap">✕ Clear</button>
   </div>
   <button class="btn g" id="bAnalyze" style="font-size:16px;padding:20px;letter-spacing:1px;margin-bottom:12px">⚡  FIND MOST PROFITABLE PARTS</button>
   <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
     <span style="font-size:12px;color:#888">Labor rate:</span>
-    <input type="number" id="rate" value="20">
-    <span style="font-size:12px;color:#555">/hr</span>
+    <input type="number" id="rate" value="20" aria-label="Labor rate in dollars per hour">
+    <span style="font-size:12px;color:#8a8a8a">/hr</span>
   </div>
-  <div id="vcount" style="font-size:10px;color:#555;letter-spacing:1px;margin-bottom:8px"></div>
+  <div id="vcount" style="font-size:10px;color:#8a8a8a;letter-spacing:1px;margin-bottom:8px"></div>
   <div id="vlist" style="max-height:40vh;overflow-y:auto;border:1px solid #f0f0f0;border-radius:4px;padding:4px 0"></div>
   <button class="btn w" id="bMore" style="display:none">Load More Vehicles →</button>
 </div>
@@ -404,7 +412,16 @@ document.getElementById('ver').textContent='JS loaded OK';
 // ── HELPERS ───────────────────────────────────────────────────
 function L(t){var e=document.getElementById('log');e.style.display='block';e.textContent+=t+'\n';e.scrollTop=e.scrollHeight;}
 function clrLog(){var e=document.getElementById('log');e.textContent='';e.style.display='none';}
-function S(type,msg){var e=document.getElementById('st');e.className='st '+(type||'');e.textContent=msg;e.style.display=msg?'block':'none';}
+function S(type,msg){var e=document.getElementById('st');e.className='st '+(type||'');e.textContent=msg;e.style.display=msg?'block':'none';if(msg&&type==='er')e.scrollIntoView({block:'nearest',behavior:'smooth'});}
+// Step 1 messages show under the control that caused them, so they stay on screen on a phone.
+function FM(id,type,msg,focusId){
+  var e=document.getElementById(id);
+  e.className='fmsg '+(type||'');e.textContent=msg||'';e.style.display=msg?'block':'none';
+  if(!msg)return;
+  S('','');
+  if(focusId)document.getElementById(focusId).focus({preventScroll:true});
+  e.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
 
 function gotVehicles(v){
   vehicles=v; results=[];
@@ -423,27 +440,32 @@ var filtered = [];
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 
 // Add one car to the list without clearing earlier results.
-function addVehicle(v){
-  if(v.vin&&vehicles.some(function(x){return x.vin===v.vin;})){S('er','That car is already on your list.');return;}
+function addVehicle(v,msgId){
+  msgId=msgId||'vinMsg';
+  if(v.vin&&vehicles.some(function(x){return x.vin===v.vin;})){FM(msgId,'er','That car is already on your list.','vinIn');return;}
   vehicles.push(v);
   document.getElementById('step2').style.display='block';
   filterVlist();
-  S('ok','Added '+v.year+' '+v.make+' '+v.model+'. '+vehicles.length+' car'+(vehicles.length>1?'s':'')+' on your list.');
+  FM('vinMsg','','');FM('ymmMsg','','');
+  FM(msgId,'ok','Added '+v.year+' '+v.make+' '+v.model+'. '+vehicles.length+' car'+(vehicles.length>1?'s':'')+' on your list.');
+  var a=document.createElement('a');a.href='#step2';a.textContent='Review list ↓';
+  a.onclick=function(){document.getElementById('step2').scrollIntoView({behavior:'smooth'});return false;};
+  document.getElementById(msgId).appendChild(a);
   if(window.umami)umami.track('car_added',{via:v.vin?'vin':'manual'});
 }
 
 // ── VIN ───────────────────────────────────────────────────────
 function decodeVin(vin){
   var btn=document.getElementById('bVinAdd'); btn.disabled=true;
-  S('ld','Looking up VIN...');
+  FM('vinMsg','ld','Looking up VIN...');
   var x=new XMLHttpRequest();
   x.open('GET','/vin.php?vin='+encodeURIComponent(vin),true);
   x.timeout=20000;
-  x.ontimeout=x.onerror=function(){btn.disabled=false;S('er','VIN lookup failed. Check your connection.');};
+  x.ontimeout=x.onerror=function(){btn.disabled=false;FM('vinMsg','er','VIN lookup failed. Check your connection.','vinIn');};
   x.onload=function(){
     btn.disabled=false;
-    var d;try{d=JSON.parse(x.responseText);}catch(e){S('er','Bad response from server.');return;}
-    if(d.error||!d.vehicle){S('er',d.error||'VIN lookup failed.');return;}
+    var d;try{d=JSON.parse(x.responseText);}catch(e){FM('vinMsg','er','Bad response from server.','vinIn');return;}
+    if(d.error||!d.vehicle){FM('vinMsg','er',d.error||'VIN lookup failed.','vinIn');return;}
     document.getElementById('vinIn').value='';
     addVehicle(d.vehicle);
   };
@@ -451,26 +473,27 @@ function decodeVin(vin){
 }
 document.getElementById('bVinAdd').onclick=function(){
   var vin=document.getElementById('vinIn').value.toUpperCase().replace(/[\s\-]+/g,'');
-  if(!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)){S('er','A VIN is 17 letters and numbers (no I, O or Q).');return;}
+  if(!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)){FM('vinMsg','er','A VIN is 17 letters and numbers (no I, O or Q).','vinIn');return;}
   decodeVin(vin);
 };
+document.getElementById('vinIn').onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();document.getElementById('bVinAdd').click();}};
 
 // Photo of the VIN plate -> Claude reads it -> user sees it in the box -> decode.
 // The check digit catches most misreads, so a bad read fails loudly.
 document.getElementById('bVinCam').onclick=function(){
-  if(!authUser){openAuth('login');S('er','Sign in to scan VINs (scanning is free).');return;}
+  if(!authUser){openAuth('register');S('er','Create a free account or sign in to scan VINs (scanning is free).');return;}
   document.getElementById('fv').click();
 };
 document.getElementById('fv').onchange=function(e){
   var file=e.target.files[0]; this.value='';
   if(!file)return;
   var btn=document.getElementById('bVinCam'); btn.disabled=true;
-  S('ld','Reading VIN from photo...');
+  FM('vinMsg','ld','Reading VIN from photo...');
   var r=new FileReader();
-  r.onerror=function(){btn.disabled=false;S('er','Could not read photo.');};
+  r.onerror=function(){btn.disabled=false;FM('vinMsg','er','Could not read photo.');};
   r.onload=function(ev){
     var img=new Image();
-    img.onerror=function(){btn.disabled=false;S('er','Could not load photo.');};
+    img.onerror=function(){btn.disabled=false;FM('vinMsg','er','Could not load photo.');};
     img.onload=function(){
       var c=document.createElement('canvas');
       var k=Math.min(1600/Math.max(img.width,img.height),1);
@@ -478,10 +501,10 @@ document.getElementById('fv').onchange=function(e){
       c.getContext('2d').drawImage(img,0,0,c.width,c.height);
       api({mode:'vin_ocr',image:c.toDataURL('image/jpeg',0.85).split(',')[1]},function(err,txt){
         btn.disabled=false;
-        if(err){S('er',err);return;}
+        if(err){FM('vinMsg','er',err);return;}
         var vin=null;
         try{var s=txt.indexOf('{'),t=txt.lastIndexOf('}');vin=JSON.parse(txt.slice(s,t+1)).vin;}catch(x){}
-        if(!vin){S('er','Couldn’t read a VIN. Get closer, avoid glare, or type it in.');return;}
+        if(!vin){FM('vinMsg','er','Couldn’t read a VIN. Get closer, avoid glare, or type it in.','vinIn');return;}
         document.getElementById('vinIn').value=vin;
         decodeVin(vin);
       });
@@ -517,13 +540,14 @@ document.getElementById('bYmmAdd').onclick=function(){
   var mk=document.getElementById('ymmMake').value.trim().toUpperCase();
   var md=document.getElementById('ymmModel').value.trim().toUpperCase();
   var maxY=new Date().getFullYear()+1;
-  if(!/^\d{4}$/.test(y)||+y<1950||+y>maxY){S('er','Enter a 4-digit year.');return;}
-  if(!mk||!md){S('er','Enter the make and model.');return;}
+  if(!/^\d{4}$/.test(y)||+y<1950||+y>maxY){FM('ymmMsg','er','Enter a 4-digit year.','ymmYear');return;}
+  if(!mk||!md){FM('ymmMsg','er','Enter the make and model.',mk?'ymmModel':'ymmMake');return;}
   var ok=/^[A-Z0-9 .,\/()&+\-]{1,40}$/;
-  if(!ok.test(mk)||!ok.test(md)){S('er','Use letters and numbers only for make and model.');return;}
+  if(!ok.test(mk)||!ok.test(md)){FM('ymmMsg','er','Use letters and numbers only for make and model.',ok.test(mk)?'ymmModel':'ymmMake');return;}
   document.getElementById('ymmModel').value='';
-  addVehicle({year:y,make:mk,model:md});
+  addVehicle({year:y,make:mk,model:md},'ymmMsg');
 };
+document.getElementById('ymmModel').onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();document.getElementById('bYmmAdd').click();}};
 
 function renderVlist(){
   filterVlist();
@@ -546,12 +570,12 @@ function filterVlist(){
     d.style.cursor = 'pointer';
     d.setAttribute('data-idx', i);
     var det = [v.trim, v.engine, v.drive].filter(function(s){return s;}).join(' · ');
-    d.innerHTML = '<div style="font-size:18px">'+(v._done?'✅':'🚗')+'</div><div style="flex:1"><div class="vn">'+esc(v.year+' '+v.make+' '+v.model)+'</div>'+(det?'<div class="vm">'+esc(det)+'</div>':'')+'<div style="display:flex;align-items:center;gap:4px;margin-top:3px"><span style="font-size:10px;color:#999">Row:</span><input type="text" value="'+esc(v.row||'')+'" placeholder="—" onclick="event.stopPropagation()" oninput="filtered['+i+'].row=this.value" style="width:50px;font-size:11px;padding:2px 4px;border:1px solid #ddd;border-radius:3px;background:#f8f8f8;color:#333"></div></div><div id="chk'+i+'" style="font-size:16px;color:#333">○</div>';
+    d.innerHTML = '<div style="font-size:18px">'+(v._done?'✅':'🚗')+'</div><div style="flex:1"><div class="vn">'+esc(v.year+' '+v.make+' '+v.model)+'</div>'+(det?'<div class="vm">'+esc(det)+'</div>':'')+'<div style="display:flex;align-items:center;gap:4px;margin-top:3px"><span style="font-size:10px;color:#666">Row:</span><input type="text" value="'+esc(v.row||'')+'" placeholder="—" onclick="event.stopPropagation()" oninput="filtered['+i+'].row=this.value" style="width:50px;font-size:11px;padding:2px 4px;border:1px solid #ddd;border-radius:3px;background:#f8f8f8;color:#333"></div></div><div id="chk'+i+'" style="font-size:16px;color:#888">○</div>';
     d.onclick = function(){
       var idx = parseInt(this.getAttribute('data-idx'));
       filtered[idx]._sel = !filtered[idx]._sel;
       document.getElementById('chk'+idx).textContent = filtered[idx]._sel ? '●' : '○';
-      document.getElementById('chk'+idx).style.color = filtered[idx]._sel ? '#b04600' : '#ccc';
+      document.getElementById('chk'+idx).style.color = filtered[idx]._sel ? '#b04600' : '#888';
       updateAnalyzeBtn();
     };
     el.appendChild(d);
@@ -705,7 +729,7 @@ document.getElementById('bMore').onclick=runAnalyze;
 function runAnalyze(){
   // Analysis requires an account (it's the paid, AI-cost step). Inventory
   // fetching stays free/anonymous.
-  if(!authUser){openAuth('login');S('er','Sign in to run an analysis — 5 free per month.');return;}
+  if(!authUser){openAuth('register');S('er','Create a free account or sign in to run an analysis. 5 free per month.');return;}
   if(authUser.credits<=0&&authUser.verified===false){S('er','Confirm your email to unlock 5 free analyses a month. Check your inbox.');return;}
   if(authUser.credits<=0){openAuth('login');S('er','You’re out of credits this month.');return;}
   // Use selected vehicles if any, otherwise use filtered list
@@ -815,28 +839,28 @@ function renderResults(rate){
     h+='<div><div class="cn">'+(rank<3?medals[rank]:'#'+(rank+1))+' '+esc(car.year+' '+car.make+' '+car.model)+'</div>';
     h+='<div class="cm">'+(car.row?'Row '+car.row+' · ':'')+car.totalHours.toFixed(1)+'h · '+fmt(car.pph)+'/hr</div></div>';
     h+='<div style="text-align:right"><div class="cp">'+fmt(car.totalProfit)+'</div>';
-    h+='<div style="font-size:10px;color:#333" id="cv'+rank+'">'+(rank===0?'▲':'▼')+'</div></div></div>';
+    h+='<div style="font-size:10px;color:#8a8a8a" id="cv'+rank+'">'+(rank===0?'▲':'▼')+'</div></div></div>';
     h+='<div class="parts'+(rank===0?' open':'')+'" id="'+id+'">';
     car.parts.forEach(function(p){
-      var nc=p.netProfit>=50?'#2e7d32':p.netProfit>=0?'#888':'#c62828';
+      var nc=p.netProfit>=50?'#4caf50':p.netProfit>=0?'#888':'#ef5350';
       var pq=p.name.replace(/\([^)]*\)/g,'').replace(/\//g,' ').replace(/\s+/g,' ').trim();
       var eu=epn('https://www.ebay.com/sch/i.html?_nkw='+encodeURIComponent(car.year+' '+car.make+' '+car.model+' '+pq)+'&LH_Sold=1&LH_Complete=1');
       h+='<div class="prow">';
       h+='<div class="pn" style="color:'+nc+'">'+p.name+' <span style="font-size:13px;font-weight:800;float:right;color:#aaa">'+fmtD(p.ebayAvg)+' eBay</span></div>';
       if(p.reason)h+='<div class="pr">'+p.reason+'</div>';
       h+='<div class="pb">';
-      var src=(p.ebaySource||'').indexOf('ebay_')===0?'<span style="font-size:9px;color:#2e7d32">(live · '+p.ebaySource.slice(5)+' listings)</span>':'<span style="font-size:9px;color:#333">(AI est.)</span>';
+      var src=(p.ebaySource||'').indexOf('ebay_')===0?'<span style="font-size:9px;color:#4caf50">(live · '+p.ebaySource.slice(5)+' listings)</span>':'<span style="font-size:9px;color:#8a8a8a">(AI est.)</span>';
       h+='<div><span class="k">eBay avg '+src+'</span><span class="v vp">'+fmtD(p.ebayAvg)+'</span></div>';
-      h+='<div><span class="k">eBay range</span><span class="v" style="color:#444">'+fmt(p.ebayLow)+' – '+fmt(p.ebayHigh)+'</span></div>';
+      h+='<div><span class="k">eBay range</span><span class="v" style="color:#aaa">'+fmt(p.ebayLow)+' – '+fmt(p.ebayHigh)+'</span></div>';
       h+='<div><span class="k">PYP Total Price<span style="font-size:9px;color:#888"> (base+core+guarantee)</span></span><span class="v vm2">–'+fmtD(p.lkqCost)+'</span></div>';
       h+='<div><span class="k">Labor '+p.pullHrs.toFixed(1)+'h × $'+rate+'</span><span class="v vm2">–'+fmtD(p.laborCost)+'</span></div>';
       h+='<div><span class="k">eBay fees 13.25%</span><span class="v vm2">–'+fmtD(p.ebayFees)+'</span></div>';
-      var shipLbl=p.shippingSource==='live'?'<span style="font-size:9px;color:#2e7d32">(live)</span>':'<span style="font-size:9px;color:#333">(est.)</span>';
+      var shipLbl=p.shippingSource==='live'?'<span style="font-size:9px;color:#4caf50">(live)</span>':'<span style="font-size:9px;color:#8a8a8a">(est.)</span>';
       h+='<div><span class="k">Shipping '+shipLbl+'</span><span class="v vm2">–'+fmtD(p.shipping)+'</span></div>';
       h+='<div style="border-top:1px solid #f0f0f0;margin-top:4px;padding-top:6px"><span class="k" style="color:#aaa;font-weight:700">NET PROFIT</span><span class="v vtot" style="color:'+nc+'">'+fmtD(p.netProfit)+'</span></div>';
       var yt='https://www.youtube.com/results?search_query='+encodeURIComponent('how to remove '+pq+' '+car.year+' '+car.make+' '+car.model);
       // Disclosure needs to sit on the link itself, not just the page footer, to be "clear and conspicuous" per FTC guidance.
-      var affNote=EPN_CAMPID?' <span style="font-size:9px;color:#333" title="Affiliate link. As an eBay Partner we may be compensated if you make a purchase.">(affiliate)</span>':'';
+      var affNote=EPN_CAMPID?' <span style="font-size:9px;color:#8a8a8a" title="Affiliate link. As an eBay Partner we may be compensated if you make a purchase.">(affiliate)</span>':'';
       h+='</div><div style="display:flex;border-top:2px solid #f0f0f0">';
       h+='<a href="'+eu+'" target="_blank" onclick="if(window.umami)umami.track(\'ebay_link_clicked\')" class="eb" style="flex:1;border-right:1px solid #f0f0f0;margin:0;padding:8px 10px">🔍 eBay sold →'+affNote+'</a>';
       h+='<a href="'+yt+'" target="_blank" class="eb" style="flex:1;border-right:1px solid #f0f0f0;text-align:center;margin:0;padding:8px 10px">🔧 Remove →</a>';
@@ -844,14 +868,14 @@ function renderResults(rate){
       window._tdata=window._tdata||{};
       window._tdata[tid]={id:tid,part:p.name,car:car.year+' '+car.make+' '+car.model,lkqCost:p.lkqCost,laborCost:p.laborCost,ebayAvg:p.ebayAvg,reason:p.reason||''};
       h+='<button onclick="addToTracker(window._tdata[\''+tid+'\'])" class="eb" style="flex:1;text-align:center;border-right:1px solid #f0f0f0;margin:0;padding:8px 10px;background:none;border:none;cursor:pointer;color:#ff6b00;font-size:11px;font-weight:700">+ Track</button>';
-      h+='<button onclick="draftEbay(window._tdata[\''+tid+'\'])" class="eb" style="flex:1;text-align:right;margin:0;padding:8px 10px;background:none;border:none;cursor:pointer;color:#0066cc;font-size:11px;font-weight:700">📝 Draft</button>';
+      h+='<button onclick="draftEbay(window._tdata[\''+tid+'\'])" class="eb" style="flex:1;text-align:right;margin:0;padding:8px 10px;background:none;border:none;cursor:pointer;color:#4499ff;font-size:11px;font-weight:700">📝 Draft</button>';
       h+='</div></div>';
     });
     h+='</div></div>';
   });
   if(skip.length){
-    h+='<div style="font-size:10px;color:#333;letter-spacing:2px;margin:14px 0 8px">NOT WORTH PULLING</div>';
-    skip.forEach(function(c){h+='<div style="font-size:12px;color:#2a2a2a;padding:3px 0">'+c.year+' '+c.make+' '+c.model+'</div>';});
+    h+='<div style="font-size:10px;color:#8a8a8a;letter-spacing:2px;margin:14px 0 8px">NOT WORTH PULLING</div>';
+    skip.forEach(function(c){h+='<div style="font-size:12px;color:#aaa;padding:3px 0">'+c.year+' '+c.make+' '+c.model+'</div>';});
   }
   h+='<div style="font-size:10px;color:#f0f0f0;margin-top:14px;line-height:1.8">eBay prices AI-estimated. PYP cost = Total Price (base + core deposit + 90-day guarantee). eBay fees 13.25%. Shipping from live eBay listings when available, else $25 estimate. Always verify before pulling.'+(EPN_CAMPID?' As an eBay Partner, we may be compensated if you make a purchase through eBay links.':'')+'</div>';
   el.innerHTML=h;
@@ -977,7 +1001,7 @@ function renderT(){
   document.getElementById('tk-pipeline').textContent=fmt(pipeline);
   var filtered=d.filter(function(x){return x.status===curTab;});
   var el=document.getElementById('trk-list');
-  if(!filtered.length){el.innerHTML='<div style="font-size:12px;color:#333;padding:20px;text-align:center">No '+curTab+' parts yet</div>';return;}
+  if(!filtered.length){el.innerHTML='<div style="font-size:12px;color:#8a8a8a;padding:20px;text-align:center">No '+curTab+' parts yet</div>';return;}
   var h='';
   filtered.forEach(function(item){
     h+='<div class="trk-item"><div class="trk-head">';
@@ -1042,7 +1066,7 @@ function draftEbay(item) {
     '<div style="background:#fff;border-radius:8px;padding:20px;max-width:500px;margin:0 auto">',
     '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">',
     '<div style="font-size:14px;font-weight:700;color:#0f0f0f">📝 eBay Draft — ' + item.part + '</div>',
-    '<button onclick="closeModal(this)" style="background:none;border:none;font-size:20px;cursor:pointer;color:#999">✕</button>',
+    '<button onclick="closeModal(this)" style="background:none;border:none;font-size:20px;cursor:pointer;color:#666">✕</button>',
     '</div>',
     '<div style="font-size:10px;color:#b04600;letter-spacing:2px;margin-bottom:4px">TITLE (copy this)</div>',
     '<div style="display:flex;gap:8px;margin-bottom:16px">',
@@ -1059,7 +1083,7 @@ function draftEbay(item) {
     '<textarea id="draft-desc" rows="10" style="flex:1;background:#f8f8f8;border:1px solid #ddd;border-radius:4px;padding:10px;font-size:12px;color:#0f0f0f;resize:none">' + desc + '</textarea>',
     '<button onclick="copyDraft(\'draft-desc\')" style="background:#ff6b00;color:#0f0f0f;border:none;border-radius:4px;padding:10px 14px;font-size:11px;font-weight:700;cursor:pointer;align-self:flex-start">COPY</button>',
     '</div>',
-    '<div style="font-size:10px;color:#999;margin-bottom:16px">Category: Auto Parts · Condition: Used · Item Location: Your ZIP</div>',
+    '<div style="font-size:10px;color:#666;margin-bottom:16px">Category: Auto Parts · Condition: Used · Item Location: Your ZIP</div>',
     '<a href="https://www.ebay.com/sell" target="_blank" style="display:block;background:#0066cc;color:#fff;text-align:center;padding:14px;border-radius:4px;font-size:13px;font-weight:700;text-decoration:none">OPEN EBAY TO LIST →</a>',
     '</div>'
   ].join('');
@@ -1095,16 +1119,19 @@ var resetToken='';
 function openAuth(mode){
   authMode=mode||'login';
   authGet('authErr').textContent='';
-  authGet('authErr').style.color='#c62828';
-  authGet('authEmail').style.display=(authMode==='reset')?'none':'block';
-  authGet('authPass').style.display=(authMode==='forgot')?'none':'block';
+  authGet('authErr').style.color='#ef5350';
+  authGet('authEmailRow').style.display=(authMode==='reset')?'none':'block';
+  authGet('authPassRow').style.display=(authMode==='forgot')?'none':'block';
+  authGet('authPass').setAttribute('autocomplete',authMode==='login'?'current-password':'new-password');
+  authGet('authPassLbl').textContent=(authMode==='reset')?'New password':'Password';
   authGet('authForgotRow').style.display=(authMode==='login')?'block':'none';
   authGet('authToggleRow').style.display=(authMode==='login'||authMode==='register')?'block':'none';
-  var titles={login:'Sign in',register:'Create an account',forgot:'Reset your password',reset:'Set a new password'};
+  var titles={login:'Sign in',register:'Create a free account',forgot:'Reset your password',reset:'Set a new password'};
+  var subs={login:'Welcome back.',register:'Get 5 free analyses a month.',forgot:'We’ll email you a link to set a new password.',reset:'Choose a new password for your account.'};
+  authGet('authSub').textContent=subs[authMode];
   var btns={login:'Sign in',register:'Create account',forgot:'Send reset link',reset:'Set new password'};
   authGet('authTitle').textContent=titles[authMode];
   authGet('authSubmit').textContent=btns[authMode];
-  authGet('authPass').placeholder=(authMode==='reset')?'new password (8+ chars)':'password (8+ chars)';
   authGet('authToggleTxt').textContent=authMode==='login'?'New here?':'Have an account?';
   authGet('authToggle').textContent=authMode==='login'?'Create an account':'Sign in';
   authGet('authModal').style.display='flex';
@@ -1112,7 +1139,7 @@ function openAuth(mode){
 function closeAuth(){authGet('authModal').style.display='none';}
 function submitAuth(){
   var email=authGet('authEmail').value.trim(), pass=authGet('authPass').value;
-  authGet('authErr').style.color='#c62828';
+  authGet('authErr').style.color='#ef5350';
   authGet('authErr').textContent='';
   var btn=authGet('authSubmit'); btn.disabled=true;
   var payload={action:authMode,email:email,password:pass};
@@ -1125,7 +1152,7 @@ function submitAuth(){
     var d;try{d=JSON.parse(x.responseText);}catch(e){authGet('authErr').textContent='Something went wrong.';return;}
     if(d.error){authGet('authErr').textContent=d.error;return;}
     if(authMode==='forgot'){
-      authGet('authErr').style.color='#2e7d32';
+      authGet('authErr').style.color='#4caf50';
       authGet('authErr').textContent='If that email exists, we sent a reset link — check your inbox.';
       return;
     }
@@ -1235,9 +1262,24 @@ checkAuth();
 </script>
 
 <div class="scroll-btns">
-  <button onclick="window.scrollTo({top:0,behavior:'smooth'})" title="Scroll to top">↑</button>
-  <button onclick="window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'})" title="Scroll to bottom">↓</button>
+  <button onclick="window.scrollTo({top:0,behavior:'smooth'})" title="Scroll to top" aria-label="Scroll to top">↑</button>
+  <button onclick="window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'})" title="Scroll to bottom" aria-label="Scroll to bottom">↓</button>
 </div>
+<script>
+// Show each scroll button only when there's somewhere to go, so they don't sit on top of content at the ends of the page.
+(function(){
+  var b=document.querySelectorAll('.scroll-btns button');
+  function u(){
+    var y=window.scrollY||0,left=document.documentElement.scrollHeight-window.innerHeight-y;
+    b[0].style.display=y>300?'flex':'none';
+    b[1].style.display=left>300?'flex':'none';
+  }
+  window.addEventListener('scroll',u,{passive:true});
+  window.addEventListener('resize',u);
+  if(window.ResizeObserver)new ResizeObserver(u).observe(document.body);
+  u();
+})();
+</script>
 
 
 
@@ -1256,7 +1298,7 @@ checkAuth();
     <div class="tab" id="tab-sold" onclick="showTab('sold')">SOLD</div>
   </div>
   <div id="trk-list"></div>
-  <button class="btn w" onclick="clearTracker()" style="font-size:11px;padding:10px;color:#333;margin-top:8px">Clear All Tracker Data</button>
+  <button class="btn w" onclick="clearTracker()" style="font-size:11px;padding:10px;color:#999;margin-top:8px">Clear All Tracker Data</button>
 </div>
 <div style="text-align:center;margin-top:24px;padding:12px 0;border-top:1px solid #1a1a1a;font-size:10px;color:#555;letter-spacing:1px">
   <a href="mailto:davidcrivac@gmail.com?subject=Yard%20Picker%20Pro%20feedback" onclick="if(window.umami)umami.track('feedback_clicked')" style="color:#ff6b00;text-decoration:none;font-weight:700">📮 FEEDBACK</a>
