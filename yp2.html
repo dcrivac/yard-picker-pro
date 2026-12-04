@@ -31,12 +31,15 @@
 <script src="https://js.sentry-cdn.com/259b76796d9c62b39f751c9f20576711.min.js" crossorigin="anonymous"></script>
 <!-- Stripe.js must load from js.stripe.com (PCI). The dahlia path matches the API version the Worker uses. -->
 <script src="https://js.stripe.com/dahlia/stripe.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@800&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#111111;color:#f0f0f0;font-family:-apple-system,sans-serif;padding:16px;max-width:480px;margin:0 auto;padding-bottom:80px}
 .scroll-btns{position:fixed;bottom:16px;right:16px;display:flex;flex-direction:column;gap:8px;z-index:999}
 .scroll-btns button{background:#f0f0f0;border:1px solid #2a2a2a;color:#888;width:44px;height:44px;border-radius:50%;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.5)}
-h1{color:#fff;font-size:22px;font-weight:800;margin-bottom:2px}
+h1{font-family:'Syne',-apple-system,sans-serif;color:#fff;font-size:22px;font-weight:800;margin-bottom:2px}
 h1 span{color:#ff6b00}
 .sub{color:#ff6b00;font-size:11px;margin-bottom:20px;font-weight:600;letter-spacing:1px;display:none}
 .section{margin-bottom:20px}
@@ -548,7 +551,7 @@ function filterVlist(){
       var idx = parseInt(this.getAttribute('data-idx'));
       filtered[idx]._sel = !filtered[idx]._sel;
       document.getElementById('chk'+idx).textContent = filtered[idx]._sel ? '●' : '○';
-      document.getElementById('chk'+idx).style.color = filtered[idx]._sel ? '#ff6b00' : '#ccc';
+      document.getElementById('chk'+idx).style.color = filtered[idx]._sel ? '#b04600' : '#ccc';
       updateAnalyzeBtn();
     };
     el.appendChild(d);
@@ -803,7 +806,7 @@ function renderResults(rate){
   var tot=results.reduce(function(s,c){return s+c.totalProfit;},0);
   var h='<div style="background:#ffffff;border-left:3px solid #ff6b00;padding:14px;margin-bottom:14px;border-radius:0 6px 6px 0">';
   h+='<div style="font-size:10px;color:#555;letter-spacing:2px;margin-bottom:4px">TOTAL PROFIT POTENTIAL</div>';
-  h+='<div style="font-size:26px;font-weight:800;color:#ff6b00">'+fmt(tot)+'</div>';
+  h+='<div style="font-size:26px;font-weight:800;color:#b04600">'+fmt(tot)+'</div>';
   h+='<div style="font-size:11px;color:#555;margin-top:4px">'+good.length+' profitable · '+results.length+' analyzed</div></div>';
   good.forEach(function(car,rank){
     var id='cr'+rank;
@@ -1041,17 +1044,17 @@ function draftEbay(item) {
     '<div style="font-size:14px;font-weight:700;color:#0f0f0f">📝 eBay Draft — ' + item.part + '</div>',
     '<button onclick="closeModal(this)" style="background:none;border:none;font-size:20px;cursor:pointer;color:#999">✕</button>',
     '</div>',
-    '<div style="font-size:10px;color:#ff6b00;letter-spacing:2px;margin-bottom:4px">TITLE (copy this)</div>',
+    '<div style="font-size:10px;color:#b04600;letter-spacing:2px;margin-bottom:4px">TITLE (copy this)</div>',
     '<div style="display:flex;gap:8px;margin-bottom:16px">',
     '<input id="draft-title" value="' + title.replace(/"/g,'&quot;') + '" style="flex:1;background:#f8f8f8;border:1px solid #ddd;border-radius:4px;padding:10px;font-size:13px;color:#0f0f0f">',
     '<button onclick="copyDraft(\'draft-title\')" style="background:#ff6b00;color:#fff;border:none;border-radius:4px;padding:10px 14px;font-size:11px;font-weight:700;cursor:pointer">COPY</button>',
     '</div>',
-    '<div style="font-size:10px;color:#ff6b00;letter-spacing:2px;margin-bottom:4px">SUGGESTED PRICE</div>',
+    '<div style="font-size:10px;color:#b04600;letter-spacing:2px;margin-bottom:4px">SUGGESTED PRICE</div>',
     '<div style="display:flex;gap:8px;margin-bottom:16px">',
     '<input id="draft-price" value="' + suggestedPrice + '" style="flex:1;background:#f8f8f8;border:1px solid #ddd;border-radius:4px;padding:10px;font-size:13px;color:#0f0f0f">',
     '<button onclick="copyDraft(\'draft-price\')" style="background:#ff6b00;color:#fff;border:none;border-radius:4px;padding:10px 14px;font-size:11px;font-weight:700;cursor:pointer">COPY</button>',
     '</div>',
-    '<div style="font-size:10px;color:#ff6b00;letter-spacing:2px;margin-bottom:4px">DESCRIPTION (copy this)</div>',
+    '<div style="font-size:10px;color:#b04600;letter-spacing:2px;margin-bottom:4px">DESCRIPTION (copy this)</div>',
     '<div style="display:flex;gap:8px;margin-bottom:16px">',
     '<textarea id="draft-desc" rows="10" style="flex:1;background:#f8f8f8;border:1px solid #ddd;border-radius:4px;padding:10px;font-size:12px;color:#0f0f0f;resize:none">' + desc + '</textarea>',
     '<button onclick="copyDraft(\'draft-desc\')" style="background:#ff6b00;color:#fff;border:none;border-radius:4px;padding:10px 14px;font-size:11px;font-weight:700;cursor:pointer;align-self:flex-start">COPY</button>',
