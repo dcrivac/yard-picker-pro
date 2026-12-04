@@ -173,7 +173,8 @@ padding: 5px 0; border-bottom: 1px solid #f0ece6; color: #555;
 .faq-a a { color: #b04600; text-decoration: none; }
 
 /* GITHUB */
-.gh-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px,1fr)); gap: 14px; max-width: 700px; margin: 0 auto 36px; }
+.nw { white-space: nowrap; }
+.gh-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; max-width: 700px; margin: 0 auto 36px; }
 .gh-feat { background: #1a1a1a; border: 1px solid #252525; padding: 18px; border-radius: 2px; }
 .gh-feat-t { font-size: 12px; font-weight: 700; color: #ffffff; margin-bottom: 6px; }
 .gh-feat-d { font-size: 11px; color: #888; line-height: 1.6; }
@@ -218,7 +219,7 @@ footer { padding: 24px 20px; }
 <!-- HERO -->
 
 <div class="hero">
-  <div class="eyebrow">5 FREE ANALYSES A MONTH · OPEN SOURCE · AI-POWERED</div>
+  <div class="eyebrow"><span class="nw">5 FREE ANALYSES A MONTH</span> · <span class="nw">OPEN SOURCE</span> · <span class="nw">AI-POWERED</span></div>
   <h1>Find the<br><span class="org">gold</span><br>in the junkyard<span class="faint">.</span></h1>
   <p class="hero-sub">
     Walk into a Pick Your Part junkyard knowing exactly <strong>which cars have the most valuable parts</strong> — and exactly how much profit you'll make pulling and selling each one on eBay. <strong>No car knowledge needed.</strong>
