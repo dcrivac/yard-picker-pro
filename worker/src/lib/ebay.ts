@@ -93,7 +93,16 @@ export async function ebaySearchMedian(
   const r = await budget.fetch('https://api.ebay.com/buy/browse/v1/item_summary/search?' + params.toString(), {
     headers: { Authorization: `Bearer ${token}`, 'X-EBAY-C-MARKETPLACE-ID': 'EBAY_US' },
   });
-  if (r.status !== 200) { console.log('ebay search failed', r.status, query); return null; }
+  if (r.status !== 200) {
+    // Log eBay's own reason (error id and message) so failed searches can be traced.
+    let reason = '';
+    try {
+      const err = (await r.json()) as { errors?: { errorId?: number; message?: string; longMessage?: string }[] };
+      reason = (err.errors ?? []).map((e) => `${e.errorId ?? '?'}: ${e.longMessage || e.message || ''}`).join(' | ');
+    } catch { /* body was not JSON */ }
+    console.log('ebay search failed', r.status, query, `category=${categoryId}`, `compat=${compatStr || '-'}`, reason.slice(0, 500));
+    return null;
+  }
   const data = (await r.json()) as { itemSummaries?: unknown[] };
   const result = medianFromItems(data.itemSummaries ?? []);
   // PHP only cached successes (it returned before writing on < 3 prices).
