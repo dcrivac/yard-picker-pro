@@ -58,6 +58,8 @@ textarea{height:100px;resize:none;font-size:12px}
 .g{background:#ff6b00;color:#0f0f0f;box-shadow:0 4px 20px rgba(255,107,0,.3)}
 .g:active{transform:scale(.98);box-shadow:0 2px 10px rgba(255,107,0,.15)}
 .w{background:#222222;color:#aaa;border:2px solid #333333}
+.o{background:transparent;color:#ff6b00;border:2px solid #ff6b00}
+.o:active{transform:scale(.98)}
 .w:active{transform:scale(.98)}
 .btn:disabled{opacity:.35;cursor:not-allowed;box-shadow:none}
 input[type=file]{display:none}
@@ -176,7 +178,7 @@ img#prev{display:none;width:100%;max-height:180px;object-fit:contain;background:
   <div class="callout">
     Walk the rows and add each car. A VIN gives the best results (exact engine, trim and drivetrain). It's on the dashboard plate through the windshield, or the driver door jamb sticker.
   </div>
-  <button class="btn g" id="bVinCam" style="font-size:16px;padding:20px;letter-spacing:1px">📷  SCAN VIN</button>
+  <button class="btn o" id="bVinCam" style="font-size:16px;padding:20px;letter-spacing:1px">📷  SCAN VIN</button>
   <input type="file" id="fv" accept="image/*" capture="environment" style="display:none">
   <div style="display:flex;gap:8px;margin-bottom:10px">
     <input type="text" id="vinIn" aria-label="VIN" placeholder="or type the 17-character VIN" maxlength="20" autocorrect="off" autocapitalize="characters" spellcheck="false" style="flex:1;margin-bottom:0;text-transform:uppercase;font-family:monospace">
@@ -188,7 +190,7 @@ img#prev{display:none;width:100%;max-height:180px;object-fit:contain;background:
     <input type="number" id="ymmYear" aria-label="Year" placeholder="Year" min="1950" max="2030" inputmode="numeric" style="width:80px;flex:none;padding:12px;margin-bottom:10px">
     <input type="text" id="ymmMake" list="makeList" aria-label="Make" placeholder="Make" autocorrect="off" autocapitalize="characters" spellcheck="false" style="flex:1">
   </div>
-  <input type="text" id="ymmModel" list="modelList" aria-label="Model" placeholder="Model" autocorrect="off" autocapitalize="characters" spellcheck="false">
+  <input type="text" id="ymmModel" list="modelList" aria-label="Model" placeholder="Model" autocorrect="off" autocapitalize="none" spellcheck="false">
   <datalist id="makeList"></datalist>
   <datalist id="modelList"></datalist>
   <button class="btn w" id="bYmmAdd">+  Add car</button>
@@ -544,11 +546,11 @@ document.getElementById('ymmMake').onchange=loadModels;
 document.getElementById('bYmmAdd').onclick=function(){
   var y=document.getElementById('ymmYear').value.trim();
   var mk=document.getElementById('ymmMake').value.trim().toUpperCase();
-  var md=document.getElementById('ymmModel').value.trim().toUpperCase();
+  var md=document.getElementById('ymmModel').value.trim();
   var maxY=new Date().getFullYear()+1;
   if(!/^\d{4}$/.test(y)||+y<1950||+y>maxY){FM('ymmMsg','er','Enter a 4-digit year.','ymmYear');return;}
   if(!mk||!md){FM('ymmMsg','er','Enter the make and model.',mk?'ymmModel':'ymmMake');return;}
-  var ok=/^[A-Z0-9 .,\/()&+\-]{1,40}$/;
+  var ok=/^[A-Z0-9 .,\/()&+\-]{1,40}$/i;
   if(!ok.test(mk)||!ok.test(md)){FM('ymmMsg','er','Use letters and numbers only for make and model.',ok.test(mk)?'ymmModel':'ymmMake');return;}
   document.getElementById('ymmModel').value='';
   addVehicle({year:y,make:mk,model:md},'ymmMsg');
@@ -751,7 +753,7 @@ function runAnalyze(){
   L('\n🔍 Analyzing: '+batch.map(function(v){return v.year+' '+v.make+' '+v.model;}).join(', '));
   L('⏳ Waiting for AI...');
   // The server builds the prompt; we only send the cars.
-  api({mode:'analyze',vehicles:batch.map(function(v){return{year:v.year,make:v.make,model:v.model,row:v.row||'',trim:v.trim||'',engine:v.engine||'',drive:v.drive||'',transmission:v.transmission||''};})},
+  api({mode:'analyze',vehicles:batch.map(function(v){return{year:v.year,make:v.make.toUpperCase(),model:v.model.toUpperCase(),row:v.row||'',trim:v.trim||'',engine:v.engine||'',drive:v.drive||'',transmission:v.transmission||''};})},
   function(err,txt){
     document.getElementById('bAnalyze').disabled=false;
     document.getElementById('bMore').disabled=false;
