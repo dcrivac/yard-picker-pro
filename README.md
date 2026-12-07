@@ -143,7 +143,7 @@ eBay prices come from live eBay listings where a match is found (asking prices, 
 
 ## License
 
-MIT — use it, fork it, improve it.
+MIT — use it, fork it, improve it. See [LICENSE](LICENSE).
 
 -----
 
