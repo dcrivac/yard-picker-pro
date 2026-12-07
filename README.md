@@ -2,7 +2,7 @@
 
 **AI-powered junkyard profitability analyzer for Pick Your Part (pyp.com)**
 
-Find the most valuable cars at your local salvage yard — and exactly how much profit you’ll make pulling and selling each part on eBay. No car knowledge needed.
+Find the most valuable cars at your local salvage yard — and roughly what each part could net you on eBay, with the math shown. No car knowledge needed.
 
 → **[Live App](https://yardpicker.crivac.com/yp2.html)** · **[Landing Page](https://yardpicker.crivac.com)**
 
@@ -130,14 +130,14 @@ Pull requests welcome. Here are the most impactful things to work on:
 ## How the profit math works
 
 ```
-Net Profit = eBay avg sold
+Net Profit = eBay price          (median of current listings, or AI estimate)
            − LKQ part cost       (published PYP price list)
            − Labor cost          (pull hours × your hourly rate)
            − eBay fees           (13.25% of sale price)
            − Estimated shipping  ($25 flat estimate)
 ```
 
-eBay prices come from live eBay listings where a match is found, and fall back to an AI estimate otherwise. Always verify on eBay before pulling — each part links directly to eBay completed listings.
+eBay prices come from live eBay listings where a match is found (asking prices, not sold prices), and fall back to an AI estimate otherwise. Always verify on eBay before pulling — each part links directly to eBay completed listings.
 
 -----
 
