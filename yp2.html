@@ -33,14 +33,18 @@
 <script src="https://js.stripe.com/dahlia/stripe.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#111111;color:#f0f0f0;font-family:-apple-system,sans-serif;padding:16px;max-width:480px;margin:0 auto;padding-bottom:80px}
 .scroll-btns{position:fixed;bottom:16px;right:16px;display:flex;flex-direction:column;gap:8px;z-index:999}
 .scroll-btns button{background:#f0f0f0;border:1px solid #2a2a2a;color:#555;width:44px;height:44px;border-radius:50%;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.5)}
-h1{font-family:'Syne',-apple-system,sans-serif;color:#fff;font-size:22px;font-weight:800;margin-bottom:2px}
+h1{font-family:'Syne',-apple-system,sans-serif;color:#fff;font-size:22px;font-weight:800;letter-spacing:-.5px;margin-bottom:2px}
+h1 a{color:inherit;text-decoration:none}
 h1 span{color:#ff6b00}
+.top{padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid #2a2a2a}
+.mono,.label,.btn,#authbar,.fmsg{font-family:'Space Mono',ui-monospace,monospace}
+.ttl{font-family:'Syne',-apple-system,sans-serif}
 .sub{color:#ff6b00;font-size:11px;margin-bottom:20px;font-weight:600;letter-spacing:1px;display:none}
 .section{margin-bottom:20px}
 .label{font-size:10px;color:#ff6b00;letter-spacing:2px;font-weight:700;margin-bottom:8px}
@@ -109,8 +113,10 @@ img#prev{display:none;width:100%;max-height:180px;object-fit:contain;background:
 </head>
 <body>
 
-<h1>YARD PICKER <span>PRO</span></h1>
+<header class="top">
+<h1><a href="/" title="Yard Picker Pro home">YARD PICKER <span>PRO</span></a></h1>
 <div class="sub" id="ver">Initializing...</div>
+</header>
 
 <!-- AUTH BAR -->
 <div id="authbar" style="display:flex;justify-content:flex-end;align-items:center;gap:10px;font-size:12px;margin-bottom:14px;min-height:20px">
@@ -124,7 +130,7 @@ img#prev{display:none;width:100%;max-height:180px;object-fit:contain;background:
 <!-- BUY CREDITS MODAL -->
 <div id="buyModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1000;align-items:center;justify-content:center;padding:20px">
   <div id="buyCard" style="background:#1a1a1a;border:1px solid #2a2a2a;border-radius:8px;max-width:340px;width:100%;max-height:92vh;overflow-y:auto;padding:22px">
-    <div style="font-size:16px;font-weight:800;color:#fff;margin-bottom:4px">Buy credits</div>
+    <div class="ttl" style="font-size:18px;font-weight:800;color:#fff;margin-bottom:4px">Buy credits</div>
     <div style="font-size:11px;color:#888;margin-bottom:16px">1 credit = 1 analysis batch (up to 5 vehicles, 10 parts each).</div>
     <div id="buyPacks">
     <a href="#" onclick="startCheckout('small');return false" style="display:block;background:#1a1000;border:1px solid #ff6b00;border-radius:6px;padding:14px;margin-bottom:10px;text-decoration:none">
@@ -146,7 +152,7 @@ img#prev{display:none;width:100%;max-height:180px;object-fit:contain;background:
 <!-- AUTH MODAL -->
 <div id="authModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1000;align-items:center;justify-content:center;padding:20px">
   <div style="background:#1a1a1a;border:1px solid #2a2a2a;border-radius:8px;max-width:340px;width:100%;padding:22px">
-    <div id="authTitle" style="font-size:16px;font-weight:800;color:#fff;margin-bottom:4px">Sign in</div>
+    <div id="authTitle" class="ttl" style="font-size:18px;font-weight:800;color:#fff;margin-bottom:4px">Sign in</div>
     <div id="authSub" style="font-size:12px;color:#aaa;margin-bottom:14px">Save your work and get free monthly analyses.</div>
     <div id="authEmailRow"><label class="flabel" for="authEmail">Email</label>
     <input id="authEmail" type="email" placeholder="you@email.com" autocomplete="email"></div>
