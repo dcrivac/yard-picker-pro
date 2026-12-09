@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import bcrypt from 'bcryptjs';
 import { vinCheckDigitOk, vinFormatOk, vinNormalize, vinVehicleFromVpic } from '../src/lib/vin';
 import { buildAnalysisPrompt, validateVehicles } from '../src/lib/analyze';
-import { PROMPT_PARTS } from '../src/lib/tables';
+import { PART_CATEGORIES, PROMPT_PARTS } from '../src/lib/tables';
 import { medianFromItems } from '../src/lib/ebay';
 import { hasNextPage, parseInventoryPage, type InvVehicle } from '../src/lib/pyp';
 import { Budget, BudgetExceeded, pool } from '../src/lib/budget';
@@ -71,6 +71,12 @@ describe('eBay median', () => {
     const items = [10, 20, 30, 40, 50, 60].map((v) => ({ price: { value: String(v) }, shippingOptions: [{ shippingCost: { value: '12.00' } }] }));
     const r = medianFromItems(items)!;
     expect(r.avg).toBe(50); expect(r.count).toBe(6); expect(r.shipping).toBe(12);
+  });
+  it('uses no category that eBay refuses with a car filter (error 12506)', () => {
+    // Seen failing in live logs, Dec 2026.
+    const noFitment = new Set(['6755', '6760', '33567', '33591', '33713', '33724']);
+    const bad = Object.entries(PART_CATEGORIES).filter(([, c]) => noFitment.has(c));
+    expect(bad).toEqual([]);
   });
 });
 
