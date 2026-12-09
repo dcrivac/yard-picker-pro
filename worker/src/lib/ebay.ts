@@ -96,11 +96,18 @@ export async function ebaySearchMedian(
   if (r.status !== 200) {
     // Log eBay's own reason (error id and message) so failed searches can be traced.
     let reason = '';
+    let noFitment = false;
     try {
       const err = (await r.json()) as { errors?: { errorId?: number; message?: string; longMessage?: string }[] };
       reason = (err.errors ?? []).map((e) => `${e.errorId ?? '?'}: ${e.longMessage || e.message || ''}`).join(' | ');
+      noFitment = (err.errors ?? []).some((e) => e.errorId === 12506);
     } catch { /* body was not JSON */ }
     console.log('ebay search failed', r.status, query, `category=${categoryId}`, `compat=${compatStr || '-'}`, reason.slice(0, 500));
+    // 12506: this category doesn't accept compatibility_filter. Retry once in 6030, which does,
+    // so a wrong entry in PART_CATEGORIES still gets a price instead of failing.
+    if (noFitment && compatStr && categoryId !== '6030') {
+      return ebaySearchMedian(env, budget, query, compat, '6030');
+    }
     return null;
   }
   const data = (await r.json()) as { itemSummaries?: unknown[] };
