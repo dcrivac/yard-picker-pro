@@ -181,6 +181,11 @@ padding: 5px 0; border-bottom: 1px solid #f0ece6; color: #555;
 .gh-feat-d { font-size: 11px; color: #888; line-height: 1.6; }
 .center { text-align: center; }
 
+/* PRODUCT HUNT BADGE (shown from launch, Sat Dec 12 12:01 AM PT) */
+.ph-badge { margin-top: 28px; }
+.ph-badge[hidden] { display: none; }
+.ph-badge img { display: block; width: 250px; height: 54px; }
+
 /* FOOTER */
 footer {
 background: #0f0f0f; padding: 32px;
@@ -233,6 +238,18 @@ footer { padding: 24px 20px; }
     <a href="/yp2.html" class="btn-pri" target="_blank">TRY IT FREE →</a>
     <a href="https://github.com/dcrivac/yard-picker-pro" class="btn-sec" target="_blank">VIEW ON GITHUB</a>
   </div>
+  <!-- Product Hunt badge. Hidden until the launch goes live (Sat Dec 12, 12:01 AM PT = 08:01 UTC). -->
+  <a class="ph-badge" id="ph-badge" hidden href="https://www.producthunt.com/posts/yard-picker-pro" target="_blank" rel="noopener">
+    <img data-src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1346819&amp;theme=light" alt="Yard Picker Pro - Featured on Product Hunt" width="250" height="54">
+  </a>
+  <script>
+  (function () {
+    if (Date.now() < Date.UTC(2026, 11, 12, 8, 1)) return;
+    var a = document.getElementById('ph-badge'), img = a.querySelector('img');
+    img.src = img.getAttribute('data-src');
+    a.hidden = false;
+  })();
+  </script>
   <div class="stats">
     <div><div class="stat-v">5 free</div><div class="stat-l">ANALYSES EVERY MONTH</div></div>
     <div><div class="stat-v">200+</div><div class="stat-l">VEHICLES READ AT ONCE</div></div>
