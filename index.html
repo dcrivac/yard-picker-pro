@@ -246,6 +246,12 @@ footer { padding: 24px 20px; }
   (function () {
     if (Date.now() < Date.UTC(2026, 11, 12, 8, 1)) return;
     var a = document.getElementById('ph-badge'), img = a.querySelector('img');
+    // Some ad and annoyance blockers stop Product Hunt's badge image. Keep a
+    // plain text link in the site's own button style when the image fails.
+    img.onerror = function () {
+      a.className = 'ph-badge btn-sec';
+      a.textContent = 'FIND US ON PRODUCT HUNT \u2197';
+    };
     img.src = img.getAttribute('data-src');
     a.hidden = false;
   })();
