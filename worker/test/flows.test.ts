@@ -9,6 +9,7 @@ import type { Env } from '../src/env';
 import { hmacSha256Hex, sha256Hex } from '../src/crypto';
 import { creditsToReverse, handleCheckout, handleStripeWebhook } from '../src/routes/stripe';
 import { handleApi } from '../src/routes/api';
+import { PREORDER, handlePreorder, parseYardSlug } from '../src/routes/preorder';
 import { handleAuth } from '../src/routes/auth';
 import { createSession } from '../src/session';
 import { HttpError } from '../src/http';
@@ -28,7 +29,7 @@ class FakeStmt {
 class FakeD1 {
   db = new DatabaseSync(':memory:');
   constructor() {
-    for (const f of ['0001_init.sql', '0002_launch.sql', '0003_stripe_customer.sql']) this.db.exec(readFileSync(new URL(`../migrations/${f}`, import.meta.url), 'utf8'));
+    for (const f of ['0001_init.sql', '0002_launch.sql', '0003_stripe_customer.sql', '0004_preorders.sql']) this.db.exec(readFileSync(new URL(`../migrations/${f}`, import.meta.url), 'utf8'));
   }
   prepare(sql: string) { return new FakeStmt(this.db, sql); }
   async batch(stmts: FakeStmt[]) {
@@ -286,5 +287,64 @@ describe('email verification', () => {
     env.REQUIRE_EMAIL_VERIFICATION = '0';
     const body: any = await (await post({ action: 'register', email: 'off@example.test', password: 'longenough' })).json();
     expect(body.user).toMatchObject({ verified: true, free: 5 });
+  });
+});
+
+describe('pull-list pre-order', () => {
+  const YARD = 'https://www.pyp.com/inventory/chula-vista-1264/';
+  const preorder = (body: unknown, e: Env = { ...env, STRIPE_SECRET_KEY: 'sk_test_x' }, method = 'POST') =>
+    handlePreorder(new Request('https://example.test/preorder.php', { method, body: method === 'POST' ? JSON.stringify(body) : undefined, headers: { 'CF-Connecting-IP': '1.2.3.4' } }), e);
+  const paid = (id: string, pi: string, extra: Record<string, string> = {}) => ({
+    type: 'checkout.session.completed',
+    data: { object: { id, payment_intent: pi, payment_status: 'paid', amount_total: PREORDER.usd_cents, customer: 'cus_p', customer_details: { email: 'buyer@example.test' }, metadata: { kind: 'preorder', yard: 'chula-vista-1264', ...extra } } },
+  });
+
+  it('reads the yard slug from a pyp.com inventory link', () => {
+    expect(parseYardSlug(YARD)).toBe('chula-vista-1264');
+    expect(parseYardSlug('https://pyp.com/inventory/Chula-Vista-1264')).toBe('chula-vista-1264');
+    expect(parseYardSlug('https://evil.example/inventory/chula-vista-1264/')).toBeNull();
+    expect(parseYardSlug('chula vista')).toBeNull();
+    expect(parseYardSlug(42)).toBeNull();
+  });
+
+  it('creates a hosted checkout with the yard and source in metadata', async () => {
+    const stripeFetch = vi.fn(async () => new Response(JSON.stringify({ url: 'https://checkout.stripe.com/c/pay/cs_test_p' }), { status: 200 }));
+    vi.stubGlobal('fetch', stripeFetch);
+    const res = await preorder({ yard: YARD, src: 'Skool-ASH' });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ url: 'https://checkout.stripe.com/c/pay/cs_test_p' });
+    const p = new URLSearchParams(String((stripeFetch.mock.calls[0] as unknown as [string, RequestInit])[1].body));
+    expect(Object.fromEntries(p)).toMatchObject({
+      mode: 'payment', success_url: 'https://example.test/pull-list.html?preorder=success', cancel_url: 'https://example.test/pull-list.html?preorder=cancel',
+      customer_creation: 'always', 'line_items[0][price_data][unit_amount]': String(PREORDER.usd_cents),
+      'metadata[kind]': 'preorder', 'metadata[yard]': 'chula-vista-1264', 'metadata[source]': 'skool-ash',
+    });
+    expect(p.has('ui_mode')).toBe(false);
+  });
+
+  it('refuses a bad yard link, GET and missing keys without calling Stripe', async () => {
+    const stripeFetch = vi.fn();
+    vi.stubGlobal('fetch', stripeFetch);
+    expect((await preorder({ yard: 'not a link' })).status).toBe(400);
+    expect((await preorder({ yard: YARD }, { ...env, STRIPE_SECRET_KEY: undefined })).status).toBe(503);
+    expect((await preorder(null, undefined, 'GET')).status).toBe(405);
+    expect(stripeFetch).not.toHaveBeenCalled();
+  });
+
+  it('records a paid pre-order once, frees the spot on a full refund, and closes when spots run out', async () => {
+    expect((await webhook(paid('cs_p1', 'pi_p1', { source: 'fb' }))).status).toBe(200);
+    expect((await webhook(paid('cs_p1', 'pi_p1', { source: 'fb' }))).status).toBe(200); // retry
+    expect(d1.q('SELECT COUNT(*) AS n FROM preorders').n).toBe(1);
+    expect(d1.q('SELECT * FROM preorders')).toMatchObject({ email: 'buyer@example.test', yard: 'chula-vista-1264', source: 'fb', amount_cents: PREORDER.usd_cents, refunded_at: null });
+    expect(d1.q('SELECT COUNT(*) AS n FROM credit_events').n).toBe(0);
+
+    await webhook({ type: 'charge.refunded', data: { object: { id: 'ch_p1', payment_intent: 'pi_p1', amount: PREORDER.usd_cents, amount_refunded: PREORDER.usd_cents, refunded: true } } });
+    expect(d1.q('SELECT refunded_at FROM preorders').refunded_at).not.toBeNull();
+
+    for (let i = 0; i < PREORDER.spots; i++) await webhook(paid(`cs_f${i}`, `pi_f${i}`));
+    const stripeFetch = vi.fn();
+    vi.stubGlobal('fetch', stripeFetch);
+    expect((await preorder({ yard: YARD })).status).toBe(409);
+    expect(stripeFetch).not.toHaveBeenCalled();
   });
 });

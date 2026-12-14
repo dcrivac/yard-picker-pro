@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="color-scheme" content="light">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weekly Pull List for Your Pick Your Part Yard | Yard Picker Pro</title>
+<meta name="description" content="Every Monday, the cars worth pulling at your Pick Your Part yard: row numbers, the parts to pull, yard prices and what each part is listed for on eBay. Founding members $12.">
+<link rel="canonical" href="https://yardpicker.crivac.com/pull-list.html">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yardpicker.crivac.com/pull-list.html">
+<meta property="og:site_name" content="Yard Picker Pro">
+<meta property="og:title" content="Your yard's pull list, every Monday">
+<meta property="og:description" content="The cars worth pulling at your Pick Your Part yard this week, ranked by profit. Founding members $12.">
+<meta property="og:image" content="https://yardpicker.crivac.com/og-image.png">
+<meta property="og:image:alt" content="Yard Picker Pro logo, an orange price tag with a hex-nut hole, above the line Find the gold in the junkyard.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<script defer src="https://cloud.umami.is/script.js" data-website-id="d2711bf3-1b3b-44fa-be2d-6d086d45a68c"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root { color-scheme: light; }
+html { background: #ffffff; color: #0f0f0f; }
+body { background: #ffffff; color: #0f0f0f; font-family: 'Space Mono', monospace; }
+nav { display: flex; justify-content: space-between; align-items: center; padding: 18px 24px; border-bottom: 1px solid #e8e4e0; }
+.nav-logo { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 800; color: #0f0f0f; text-decoration: none; letter-spacing: -0.5px; }
+.nav-logo span { color: #ff6b00; }
+.nav-link { font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #555; text-decoration: none; }
+main { max-width: 720px; margin: 0 auto; padding: 56px 24px 80px; }
+.eyebrow { font-size: 11px; letter-spacing: 3px; color: #b04600; font-weight: 700; margin-bottom: 18px; }
+h1 { font-family: 'Syne', sans-serif; font-size: clamp(38px, 8vw, 64px); font-weight: 800; line-height: 1; letter-spacing: -2px; }
+h1 .org { color: #b04600; }
+h2 { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 800; letter-spacing: -0.5px; margin: 48px 0 16px; }
+p, li { font-size: 14px; line-height: 1.9; color: #333; }
+.sub { font-size: 16px; margin-top: 22px; }
+ul { padding-left: 20px; }
+li { margin-bottom: 8px; }
+strong { color: #0f0f0f; }
+.box { background: #f5f1eb; border: 1px solid #e8e4e0; padding: 28px; margin-top: 36px; border-radius: 2px; }
+.price { font-family: 'Syne', sans-serif; font-size: 44px; font-weight: 800; color: #b04600; }
+.price small { font-family: 'Space Mono', monospace; font-size: 13px; color: #555; font-weight: 400; }
+label { display: block; font-size: 12px; font-weight: 700; letter-spacing: 1px; margin: 20px 0 8px; }
+input { width: 100%; padding: 14px; font: inherit; font-size: 14px; border: 2px solid #ccc; border-radius: 2px; background: #fff; }
+input:focus { outline: none; border-color: #ff6b00; }
+.hint { font-size: 12px; color: #666; margin-top: 6px; line-height: 1.6; }
+button { margin-top: 18px; width: 100%; background: #ff6b00; color: #0f0f0f; border: none; padding: 16px; font: inherit; font-size: 13px; font-weight: 700; letter-spacing: 1.5px; cursor: pointer; border-radius: 2px; }
+button:disabled { opacity: .6; cursor: wait; }
+.msg { margin-top: 14px; font-size: 13px; line-height: 1.7; }
+.msg.err { color: #b00020; }
+.banner { padding: 18px 20px; margin-bottom: 32px; border-radius: 2px; font-size: 14px; line-height: 1.8; }
+.banner.ok { background: #e9f6ec; border: 1px solid #9cd3a8; }
+.banner.cancel { background: #f5f1eb; border: 1px solid #e8e4e0; }
+.small { font-size: 12px; color: #666; }
+footer { border-top: 1px solid #e8e4e0; padding: 24px; text-align: center; font-size: 11px; letter-spacing: 1px; }
+footer a { color: #888; text-decoration: none; margin: 0 10px; }
+</style>
+</head>
+<body>
+<nav>
+  <a class="nav-logo" href="/">YARD PICKER <span>PRO</span></a>
+  <a class="nav-link" href="/yp2.html">TRY THE TOOL</a>
+</nav>
+<main>
+  <div id="banner"></div>
+
+  <div class="eyebrow">FOUNDING MEMBERS · 10 SPOTS</div>
+  <h1>Your yard's pull list, <span class="org">every Monday.</span></h1>
+  <p class="sub">Every week, Yard Picker Pro ranks every car at your Pick Your Part yard and emails you the ones worth the trip. You walk in knowing the row, the parts to pull and what they're going for on eBay.</p>
+
+  <h2>What you get each week</h2>
+  <ul>
+    <li><strong>The top 15 cars at your yard</strong>, ranked by profit after the yard's part prices, eBay fees and shipping.</li>
+    <li><strong>The row number</strong> and the 3 to 5 parts worth pulling from each car.</li>
+    <li><strong>New arrivals marked</strong>, so you can get to the good ones before they're picked over.</li>
+    <li><strong>Prices you can check.</strong> Each part shows your yard's own price and what it's listed for on eBay right now. These are asking prices, not sold prices, and the list says so.</li>
+  </ul>
+  <p>Every list is checked by hand before it goes out.</p>
+
+  <div class="box" id="order">
+    <div class="price">$12 <small>for your first month</small></div>
+    <p style="margin-top:12px">Founding members keep the <strong>$12 a month</strong> rate for as long as they stay. It will be $19 a month for everyone else.</p>
+    <p><strong>No automatic renewal.</strong> We'll email you before any second charge, and you decide then.</p>
+    <p><strong>Full refund</strong> if your first list doesn't arrive within 7 days of paying, or if you ask within 7 days of getting it. Email <a href="mailto:support@crivac.com">support@crivac.com</a>.</p>
+
+    <form id="preorderForm" novalidate>
+      <label for="yard">YOUR YARD'S INVENTORY LINK</label>
+      <input type="url" id="yard" name="yard" required placeholder="https://www.pyp.com/inventory/your-yard-1234/" autocorrect="off" autocapitalize="none" spellcheck="false">
+      <p class="hint">On <a href="https://www.pyp.com" target="_blank" rel="noopener">pyp.com</a>, open your yard, tap View Inventory and copy the address. Pick Your Part yards only for now.</p>
+      <button type="submit" id="payBtn">PRE-ORDER FOR $12</button>
+      <div class="msg" id="msg" role="status" aria-live="polite"></div>
+      <p class="hint">Payment is handled by Stripe. Your list goes to the email you enter there. No account needed. By pre-ordering you agree to the <a href="/terms.html">Terms</a> and <a href="/privacy.html">Privacy Policy</a>.</p>
+    </form>
+  </div>
+
+  <h2>Questions</h2>
+  <p><strong>Which yards?</strong> Any Pick Your Part (LKQ) yard with an inventory page on pyp.com. Pick-n-Pull and Pull-A-Part may come later.</p>
+  <p><strong>How is the list made?</strong> Yard Picker Pro reads your yard's live inventory and price list, then ranks each car's parts using current eBay listings. It's the same engine as the <a href="/yp2.html">free tool</a>, run on the whole yard for you every week.</p>
+  <p><strong>Why only 10 spots?</strong> Each founding list is checked by hand. More spots open once that's automated.</p>
+  <p><strong>Can I change yards?</strong> Yes. Reply to any list with the new yard's link.</p>
+</main>
+<footer>
+  <a href="/">HOME</a><a href="/terms.html">TERMS</a><a href="/privacy.html">PRIVACY</a><a href="mailto:support@crivac.com">SUPPORT</a>
+</footer>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var banner = document.getElementById('banner');
+  if (q.get('preorder') === 'success') {
+    banner.className = 'banner ok';
+    banner.textContent = "You're in. Your first pull list arrives by email within 7 days. Questions: support@crivac.com.";
+  } else if (q.get('preorder') === 'cancel') {
+    banner.className = 'banner cancel';
+    banner.textContent = 'Checkout was cancelled and you were not charged.';
+  }
+  // ?src= on a shared link says which post or group a pre-order came from.
+  var src = q.get('src');
+  if (src) try { sessionStorage.setItem('yp_src', src); } catch (e) {}
+  try { src = src || sessionStorage.getItem('yp_src'); } catch (e) {}
+
+  var form = document.getElementById('preorderForm');
+  var input = document.getElementById('yard');
+  var btn = document.getElementById('payBtn');
+  var msg = document.getElementById('msg');
+  form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    msg.className = 'msg'; msg.textContent = '';
+    var yard = input.value.trim();
+    if (!/^https?:\/\/(www\.)?pyp\.com\/inventory\/[a-z0-9-]+-\d{3,}\/?/i.test(yard)) {
+      msg.className = 'msg err';
+      msg.textContent = "That doesn't look like a pyp.com inventory link. It should look like https://www.pyp.com/inventory/chula-vista-1264/";
+      input.focus();
+      return;
+    }
+    btn.disabled = true; btn.textContent = 'OPENING CHECKOUT...';
+    fetch('/preorder.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ yard: yard, src: src || undefined }) })
+      .then(function (r) { return r.json().catch(function () { return {}; }); })
+      .then(function (d) {
+        if (d && d.url) { location.href = d.url; return; }
+        throw new Error((d && d.error) || 'Could not start checkout. Please try again.');
+      })
+      .catch(function (e) {
+        msg.className = 'msg err'; msg.textContent = e.message;
+        btn.disabled = false; btn.textContent = 'PRE-ORDER FOR $12';
+      });
+  });
+})();
+</script>
+</body>
+</html>
