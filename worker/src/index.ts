@@ -9,6 +9,7 @@ import { handleApi } from './routes/api';
 import { handleScrape } from './routes/scrape';
 import { handleTracker } from './routes/tracker';
 import { handleCheckout, handleStripeWebhook } from './routes/stripe';
+import { handlePreorder } from './routes/preorder';
 import { handleEbayDebug, handleEbayDeletion, handlePrices, handleVin } from './routes/misc';
 
 type Handler = (req: Request, env: Env) => Promise<Response>;
@@ -23,6 +24,7 @@ const ROUTES: Record<string, Route> = {
   '/ebay.php': { handler: handleEbayDebug, methods: 'GET, OPTIONS', cors: true },
   '/checkout.php': { handler: handleCheckout, methods: 'POST' },
   '/stripe-webhook.php': { handler: handleStripeWebhook, methods: 'POST' },
+  '/preorder.php': { handler: handlePreorder, methods: 'POST' },
   '/ebay-deletion.php': { handler: handleEbayDeletion, methods: 'GET, POST' },
   '/prices.php': { handler: handlePrices, methods: 'GET' },
 };

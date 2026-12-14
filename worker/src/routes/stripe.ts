@@ -140,7 +140,16 @@ export async function handleStripeWebhook(req: Request, env: Env): Promise<Respo
   let event: any;
   try { event = JSON.parse(payload); } catch { return new Response(null, { status: 400 }); }
 
-  if (event?.type === 'checkout.session.completed') {
+  if (event?.type === 'checkout.session.completed' && event.data?.object?.metadata?.kind === 'preorder') {
+    // Pull-list pre-order (routes/preorder.ts): record the buyer, no credits.
+    const session = event.data.object;
+    if (session.payment_status === 'paid') {
+      await env.DB.prepare('INSERT OR IGNORE INTO preorders (session_id, payment_intent, email, yard, source, amount_cents, stripe_customer_id) VALUES (?, ?, ?, ?, ?, ?, ?)')
+        .bind(String(session.id), String(session.payment_intent ?? session.id), session.customer_details?.email ?? null, String(session.metadata.yard ?? ''),
+          session.metadata.source ?? null, parseInt(session.amount_total, 10) || 0, typeof session.customer === 'string' ? session.customer : null)
+        .run();
+    }
+  } else if (event?.type === 'checkout.session.completed') {
     const session = event.data?.object ?? {};
     const sessionId = String(session.id ?? '');
     const userId = parseInt(session.metadata?.user_id, 10) || 0;
@@ -176,8 +185,14 @@ export async function handleStripeWebhook(req: Request, env: Env): Promise<Respo
   try {
     if (event?.type === 'charge.refunded') {
       const charge = event.data?.object ?? {};
+      // A fully refunded pre-order frees its founding spot.
+      const pre = charge.refunded === true
+        ? await env.DB.prepare("UPDATE preorders SET refunded_at = COALESCE(refunded_at, datetime('now')) WHERE payment_intent = ?").bind(String(charge.payment_intent)).run()
+        : null;
       const p = await purchaseFor(env, charge.payment_intent);
-      if (!p) {
+      if (pre?.meta?.changes) {
+        // Pre-order, not a credit pack: nothing else to reverse.
+      } else if (!p) {
         console.log('charge.refunded: no purchase for', String(charge.payment_intent));
       } else {
         const target = creditsToReverse(p.credits, Number(charge.amount) || 0, Number(charge.amount_refunded) || 0, charge.refunded === true);
