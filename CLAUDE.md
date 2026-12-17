@@ -68,7 +68,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 ## 5. Harness
 
-"Done" means the change renders correctly in a browser (verify with `/browse`) and the HTML is valid.
+"Done" means the change renders correctly in a browser and the HTML is valid.
 
 Unit tests for the pure PHP helpers (VIN check digit, vPIC parsing, vehicle validation, analysis prompt):
 
@@ -102,4 +102,4 @@ Rules for human-readable text you produce (PR descriptions, comments, docstrings
 - Avoid the usual LLM tells: no "it's not just X, it's Y", no "delve", no overwrought openers.
 - Reread what you wrote before you finish. Delete anything that does not earn its place.
 
-Use the `/browse` skill from gstack for all web browsing. Never use `mcp__claude-in-chrome__*` tools.
+Never use `mcp__claude-in-chrome__*` tools.
